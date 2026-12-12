@@ -1,0 +1,58 @@
+{
+ "v1_the_empty_seat": {
+  "film_in": 0.0,
+  "film_out": 80.25,
+  "total": 80.25,
+  "recap": null,
+  "cut_away": null
+ },
+ "v2_nobody_saw_her": {
+  "film_in": 5.898,
+  "film_out": 76.375,
+  "total": 76.375,
+  "recap": "Last time, my little sister vanished from her seat. On a moving train.",
+  "cut_away": null
+ },
+ "v3_the_red_door": {
+  "film_in": 6.193,
+  "film_out": 70.167,
+  "total": 70.167,
+  "recap": "Last time, my sister vanished on a night train. And everyone said she was never there.",
+  "cut_away": null
+ },
+ "v4_the_fake_conductor": {
+  "film_in": 6.362,
+  "film_out": 64.583,
+  "total": 64.583,
+  "recap": "Last time, I found a car full of stolen puppies. And a man tied up in his underwear.",
+  "cut_away": null
+ },
+ "v5_the_roof": {
+  "film_in": 6.336,
+  "film_out": 53.792,
+  "total": 53.792,
+  "recap": "Last time, I found the stolen puppies. And the sweet old lady turned out to be the boss.",
+  "cut_away": null
+ },
+ "v6_the_sleeper_car": {
+  "film_in": 5.859,
+  "film_out": 75.083,
+  "total": 75.083,
+  "recap": "Last time, I was crawling on the roof of a speeding train. Straight into a tunnel.",
+  "cut_away": null
+ },
+ "v7_the_trap": {
+  "film_in": 7.595,
+  "film_out": 70.917,
+  "total": 70.917,
+  "recap": "Last time, I found Rosie. But the villains cut the train in half. And I was standing right in the middle.",
+  "cut_away": null
+ },
+ "v8_the_last_stop": {
+  "film_in": 7.465,
+  "film_out": 68.083,
+  "total": 68.083,
+  "recap": "Smile, sweetheart. Grandma is taking you on a very long trip. / Grandma? Look at your feet.",
+  "cut_away": null
+ }
+}

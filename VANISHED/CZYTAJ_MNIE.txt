@@ -1,0 +1,19 @@
+VANISHED - paczka do renderu na PC (F:\BLOCK STORY\VANISHED)
+8 odcinkow (Shorty 54-80 s): v1_the_empty_seat (1:20), v2_nobody_saw_her (1:16), v3_the_red_door (1:10),
+v4_the_fake_conductor (1:05), v5_the_roof (0:54), v6_the_sleeper_car (1:15), v7_the_trap (1:11), v8_the_last_stop (1:08).
+Dlugi film ok. 8:33 (bez przypomnien na poczatku odcinkow 2-8).
+
+=== PO WLACZENIU KOMPUTERA: JEDEN KROK ===
+1) Skopiuj CALA zawartosc tego folderu (pc\) do F:\BLOCK STORY\VANISHED\
+2) W F:\BLOCK STORY\VANISHED uruchom:   python tools\morning_start.py
+   - skleja czesci (blend + assets.tar), sprawdza rozmiar + SHA-256, rozpakowuje tekstury (tex\) i audio, kasuje czesci
+   - odpala w tle "czekacza": jesli FRAMED / ONE LAST RUN jeszcze sie renderuje, VANISHED startuje SAM zaraz po nim
+     (bez pytan). Jesli nic sie nie renderuje, STUDIO rusza od razu.
+   - log: F:\BLOCK STORY\_pipeline\logs\vanished_morning_<data>.log  (render: vanished_studio_<data>.log)
+   - ponowne uruchomienie niczego nie dubluje (STARTED.txt); --force wymusza start
+Dlugi film robi sie sam (krok "post" w pipeline.json -> tools\longfilm.py) po 8 odcinkach:
+   VANISHED\VANISHED_CALY_FILM_1440p.mp4 i _upload\VANISHED_CALY_FILM_1080.mp4
+
+Zawartosc: <ep>\<ep>.blend.partN, <ep>\captions_*.ass, assets.tar.partN (tekstury wspolne + audio.flac),
+MANIFEST.json, CUTS.json, pipeline.json, tools\ (render_square.py, longfilm.py, morning_start.py, font).
+Blendy maja tekstury jako pliki ..\tex\ (wspolne dla 8 odcinkow) - nie przenosic blendow poza VANISHED\<ep>\.

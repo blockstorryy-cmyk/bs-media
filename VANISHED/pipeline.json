@@ -1,0 +1,14 @@
+{
+ "episodes": [
+  "v1_the_empty_seat",
+  "v2_nobody_saw_her",
+  "v3_the_red_door",
+  "v4_the_fake_conductor",
+  "v5_the_roof",
+  "v6_the_sleeper_car",
+  "v7_the_trap",
+  "v8_the_last_stop"
+ ],
+ "post": "python tools/longfilm.py",
+ "cleanup": true
+}

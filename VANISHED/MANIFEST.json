@@ -1,0 +1,107 @@
+{
+ "v1_the_empty_seat/v1_the_empty_seat.blend": {
+  "size": 29931296,
+  "sha256": "c70cce5677650053e997eaebe0c03de8db580656fba137845e9f9be64976fe84",
+  "parts": 4
+ },
+ "v2_nobody_saw_her/v2_nobody_saw_her.blend": {
+  "size": 26581639,
+  "sha256": "d5e71882589f0fcd569d830e9303481d903e45ca599a705a45c0f0bbd274a3c0",
+  "parts": 3
+ },
+ "v3_the_red_door/v3_the_red_door.blend": {
+  "size": 21201562,
+  "sha256": "71861939399dc5979495fdb8dae80208707b563d0698a4c5d85338f3c7b2bbf2",
+  "parts": 3
+ },
+ "v4_the_fake_conductor/v4_the_fake_conductor.blend": {
+  "size": 23188313,
+  "sha256": "056175c58380f57adf073577dc871e04b3b73763e8e442219f9ad3ae1accc20c",
+  "parts": 3
+ },
+ "v5_the_roof/v5_the_roof.blend": {
+  "size": 19409454,
+  "sha256": "8715e32f1597d18bb72d8b34de3aa0b83ed5f91715540f998c479411f2cab86f",
+  "parts": 3
+ },
+ "v6_the_sleeper_car/v6_the_sleeper_car.blend": {
+  "size": 18639779,
+  "sha256": "dd9df72571bf960612d7a12661252fc70452edb6279dc244b27617a0022eb92e",
+  "parts": 3
+ },
+ "v7_the_trap/v7_the_trap.blend": {
+  "size": 25914160,
+  "sha256": "6531c8833683e8a7d9bc317cc065eb88d37a5e51d570b1a49130c063d2286442",
+  "parts": 3
+ },
+ "v8_the_last_stop/v8_the_last_stop.blend": {
+  "size": 33248959,
+  "sha256": "a1a7d8e5ea6f4350bfe80f9cdf6139ff9b3153dafe335a9b88fde2b6e2c76913",
+  "parts": 4
+ },
+ "./assets.tar": {
+  "size": 168366080,
+  "sha256": "63adbc203f699b956027b3a8c356017cd53e9b39cad25ae34be32f17a5767aaf",
+  "parts": 19,
+  "files": {
+   "tex/asphalt_a.png": "c534a8f50daeb49405101824a58000162e76f0d45d8a58d5eb04eba4d43c6955",
+   "tex/asphalt_n.png": "abfd338c45af352d896e43256942236d97c46987317f17c8b359aaaaf14136d5",
+   "tex/bark_a.png": "a0b4aab287c1ac1139785372bce92358da8509ddd43ba039013cfe62582c2795",
+   "tex/bark_n.png": "be72add578b06333b664c78d49fd3ef8ad381e64f61abe120aaa36ab6fef18c5",
+   "tex/brick_a.png": "5adde0c3384c795dae22885387323b21d417e06e1d5621d699f3793cfcfe0a84",
+   "tex/brick_n.png": "105ea0cad3329db4000ab1b856f601e9181f500c30ff5966d89c6a09720be3ad",
+   "tex/cloth_a.png": "c97b01dec185e66aa27c5b9c57c9be7fdc528fc839be3697eab21155e69dc5be",
+   "tex/cloth_n.png": "30289e3b1b66ba5310bd8a86cd740e11c3b6117e859a6e14d0c72c59a8d99690",
+   "tex/cloud_a.png": "fa677e72633a1f9ff2b05bc12975c4aa3179ac318675e90564dc1376ea768a2c",
+   "tex/cobble_a.png": "b1811dff8351610327dc3eb60f7d62f3e6c4ac2965c023101dc092023fc5766a",
+   "tex/cobble_n.png": "7de5c232677b829cb29d2bd60fe9f5bf9199cf66a113847483621e92f9ac3ba3",
+   "tex/concrete_a.png": "a905867ee025a4c7cdceb02a78b3e205a0b3d5c447ae8393c78acdd8c50d63bf",
+   "tex/concrete_n.png": "1c0ffc38e87e8f74f060f9bd4094f6188cd4aaec7d4cf468d04c554c3cdd4c14",
+   "tex/denim_a.png": "6b3a772faec8afd755990a6f53106c6156b38254f78aaa859d0afa38fe520f48",
+   "tex/denim_n.png": "b5b9af71bcecfafc8780415e42b323833511324ae974d64938e2512f30ff2623",
+   "tex/dirt_a.png": "07d72b63f340a10ce7442c650e5354019b6924d9a478185a831ae33a7702b618",
+   "tex/dirt_n.png": "35f0b1ca1820c67995c2083e869666d5130f4264ce370f1313ae4567d39123b2",
+   "tex/fur_a.png": "d45a98a125e31fd026507d29225d2f33ab545e3b4171f768eee7aed06e4f3ae8",
+   "tex/fur_n.png": "d332a3ec8d82f142662ea24092dd5c0c9811957590c9bf09c2e49f92dbeeb91c",
+   "tex/gold_a.png": "1f6facbfd8240a760ee1baf14dd343323028978974fde28418299e8121a88d78",
+   "tex/gold_n.png": "93b81787596a3c262348eb0a058ed1557a9f6e4458bea28a020729212dbecabf",
+   "tex/grass_a.png": "0393a34412bc14b11e2799999afbf51a6a96966e7a73636fc353c7753aba9b61",
+   "tex/grass_n.png": "abef7d5172008afa19c148099d23f8913c9c8ff517a1fdc4a89de3466f3289ce",
+   "tex/grime_a.png": "3adbe43b4a09250c7b19ee86d8bffdc4c3553217ef38ff1731f8061b4048aab7",
+   "tex/hair_a.png": "33a6a2a23fb7e504fffefdc69e08ca0dfb206db60790c57f13d917cc3d8ead3f",
+   "tex/hair_n.png": "b262f522391361875a787bb546aa15d77b8b79e35034bdd8ff5c394b703dace0",
+   "tex/ice_a.png": "180cf4d521bc95a73647b352cf790c901094922b8294912215fd02eb6614e5f3",
+   "tex/ice_n.png": "dbefe76a133b5a26f8dc5331c6983e90f27a5ed5119097f97146dff806cf95af",
+   "tex/leaf_a.png": "4c73f6f18c87f04a8e5888390bb1348ca737c0d8c23dc10fdba539d2d7d33fdb",
+   "tex/leaf_n.png": "5b695ea5341ec08df150a8d1a543e0d3db99f0d7cacd41af0fc0da10c8b0915f",
+   "tex/metal_a.png": "b2295aa1a37a019eb711e082994ebaa6900fc836080b89ea14b8cb536deb1cac",
+   "tex/metal_n.png": "c819acacbebf6f22aaa13118192d8163098c291945054e31a8052c50b46f13d0",
+   "tex/pave_a.png": "e178cdd39edab66b95aafbcf2f5b83011dd0f87b7d353978ba6705df67b701f8",
+   "tex/pave_n.png": "92c84bf638cd0b4c40cb556cbfc77e35cbe0ceec7565cf0c5e6cc38e0d16a30e",
+   "tex/plaster_a.png": "85a54358a59b72d477d145d97eb70e893e6273fede81c2c0abdacde6bcbb8ad4",
+   "tex/plaster_n.png": "f7c06958edb1c52e858945b4f2b9587efa11615a5a1d3f3cd11470f42a9358a0",
+   "tex/postcard_img.png": "d269df466740017fb51fc7e50d92c1a4ade20d253299fc1be928977fbf031730",
+   "tex/rock_a.png": "f5f307e12d611661914d3cf0fb56dd8f1b246c3ea956fe5f457f08bbd20f03b7",
+   "tex/rock_n.png": "9d7543b63ee9e29d47b4e93bb1f7880eecb178d35f249fd4051b58bb5d9e0371",
+   "tex/roof_a.png": "0830d33c7fde8ab0367fd562e0430ecce0032feb7b336b19e481bfc2df8b1154",
+   "tex/roof_n.png": "6ec81cc7ddaa50b65cca73ce41241f3af162d57dcf7083dde0f3989c3c61bc90",
+   "tex/rust_a.png": "dfc43da9e9fee9f31c9b70cf1e671e0451dbe773746774624fa89a071035e36f",
+   "tex/rust_n.png": "d1ca08feac26a85997542cb3812f42858ba02159ad625334328ce77147418abb",
+   "tex/skin_a.png": "2cdf6cc0bf618c237d0a9a190f72ebe5c993fc9dca5435b213e5cb2f51c9bad6",
+   "tex/skin_n.png": "ef17e98cc2e16f18ebc04a061b2a17d3c8c3af835e29f06c65d97c07f8a78919",
+   "tex/snow_a.png": "457f486c8f9be3f2dad251d463185bedd9b54f9f002b29042404665e3d557185",
+   "tex/snow_n.png": "2ec4b2cf8ee55be8196a272506a13a57e8c6cf7c63ce71fcf3598820023bc58b",
+   "tex/tag_img.png": "037310a763e022e7962380d3624d9e582ee142903d7e78a4621a45496114598c",
+   "tex/wood_a.png": "029ef05cc502aeb69cf36cd84c3d4ea842f8a907585a3bb63d19b08a45b55c39",
+   "tex/wood_n.png": "3797798e3e2a9c050c8da7c98f4e92ec929e1ca29188ed204d9f725d334e5bf3",
+   "v1_the_empty_seat/audio.flac": "d26ebac56250ddaf77d87b2471aa3e9a40b47f8e1c8d8c247fe4a91c033ef7f6",
+   "v2_nobody_saw_her/audio.flac": "35caddde331563bb6f426bf24bb720b1a520729727d4dc3020b2b3bafbe52d80",
+   "v3_the_red_door/audio.flac": "6681e645230ae572ddf5f381280afa0005d70d80c05eeefde76f945b03d256bb",
+   "v4_the_fake_conductor/audio.flac": "9f6d821f8116f47d28f87a108eda9b7046e69f97b434e915ce218922ac00b5e7",
+   "v5_the_roof/audio.flac": "9e55bdd729aea13c3e73f45d053826a5483461aa61ac768939a7feecb7321dc3",
+   "v6_the_sleeper_car/audio.flac": "5d95c8fe6df04100abdc8f8a9032e704c05321679375a7afda4bf6b1851e231d",
+   "v7_the_trap/audio.flac": "2934584985b7f07507ff73b823d1b7758e025df4e99904580388ab99a78af9b5",
+   "v8_the_last_stop/audio.flac": "b17a306ff7584e419cb6cd949f6c869e5673b49708d6ed6675be957637e5c26a"
+  }
+ }
+}
