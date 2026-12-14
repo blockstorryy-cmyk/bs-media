@@ -115,6 +115,12 @@ B.sfx(.48, 'creak', .8)
 B.cams(B.cp((1.3, -1.55, 1.6), (.05, 1.2, 1.05), lens=26, w=1.0, nofix=1, mv='push', amt=.2, collide=False),
        B.cp((WX + .5, WY - 1.65, 1.5), (WX - .25, WY - .22, 1.58), lens=35, w=1.4, nofix=1, mv='push', amt=.3))
 F.finish(); F.save(.0)
+# no haze in the hall (bright light on haze froxels = woven pattern on door/paper); haze only in the moonlit bedroom
+_w = bpy.context.scene.world; _v = _w.node_tree.nodes.get('FILM_FOG') if _w and _w.use_nodes else None
+if _v:
+    _d = _v.inputs['Density']; dv = _d.default_value
+    F.kf(_w.node_tree, 'nodes["FILM_FOG"].inputs["Density"].default_value', [(0, 0.0), (S_(2), dv)], const=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.dir, F.key + '.blend'), compress=True); print('fog keyed', dv)
 import json; json.dump([(x['f0'], x['f1'], x.get('mv'), x.get('set')) for x in F.shots], open(os.path.join(F.dir, 'shots.json'), 'w'))
 json.dump(HS.LOG, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hr2_assets_log.json'), 'w'), indent=0, default=str)
 print('SHOTS', len(F.shots))

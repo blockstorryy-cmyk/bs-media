@@ -32,7 +32,7 @@ def grade(sc, mood=None):
     for ob in sc.objects:                          # kill shadow acne (diagonal cross-hatch on doors/furniture): softer, filtered shadows
         if ob.type == 'LIGHT':
             ld = ob.data
-            for a, v in (('shadow_filter_radius', 3.0), ('shadow_resolution_scale', 1.0), ('use_shadow_jitter', True), ('shadow_jitter_overblur', 20.0)):
+            for a, v in (('shadow_filter_radius', 3.0), ('shadow_resolution_scale', 1.0), ('use_shadow_jitter', False)):
                 try: setattr(ld, a, v)
                 except Exception: pass
             if ld.type in ('POINT', 'SPOT') and ld.shadow_soft_size < .12: ld.shadow_soft_size = .12
