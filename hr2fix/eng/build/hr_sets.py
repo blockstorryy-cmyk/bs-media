@@ -283,12 +283,13 @@ def hroom(F, c):
     d.tube([(o - 1.75 + a * 1.4, YB - .03, 2.0 - .18 * math.sin(a * pi)) for a in [k / 19 for k in range(20)]], .002, mat('hr_wire', None, (.05, .05, .05), .5), 4)
     for k, (x, z, w_, hh, col) in enumerate(((.8, 1.5, .3, .42, '#e8dcc0'), (1.0, 1.08, .21, .29, '#f0e6d2'), (.75, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
         d.box((w_, .004, hh), (o + x, (YB - .64 if x < 1.3 else YB - .005), z), mat('hr_post%d' % k, 'cloth' if k == 3 else None, hexc(col), .8), rot=(0, (k - 1.5) * .03, 0), bev=0, guard=False)
-    d.box((.6, .18, .025), (o - .32, YB - .09, 1.0), tx['wood'], bev=.004, guard=False)
-    for sx in (-1, 1): d.box((.02, .15, .1), (o - .32 + sx * .25, YB - .08, .94), tx['wood'], bev=.003, guard=False)
-    books_row(d, o - .6, YB - .1, 1.0125, 9, 'x', 41, .14)
-    d.box((.16, .1, .2), (o - .08, YB - .1, 1.11), mat('hr_jar', None, hexc('#c8d8e0'), .1), bev=.03, guard=False)
-    d.box((.14, .02, .18), (o - .2, YB - .05, 1.1), tx['wood'], rot=(-.15, 0, 0), bev=.006, guard=False)
-    d.box((.11, .022, .14), (o - .2, YB - .062, 1.1), mat('hr_photo1', None, hexc('#6a8aa8'), .4), rot=(-.15, 0, 0), bev=0, guard=False)
+    SZ = .9
+    d.box((.6, .18, .025), (o - .32, YB - .09, SZ), tx['wood'], bev=.004, guard=False)
+    for sx in (-1, 1): d.box((.02, .15, .1), (o - .32 + sx * .25, YB - .08, SZ - .06), tx['wood'], bev=.003, guard=False)
+    books_row(d, o - .6, YB - .1, SZ + .0125, 9, 'x', 41, .14)
+    d.box((.16, .1, .2), (o - .08, YB - .1, SZ + .11), mat('hr_jar', None, hexc('#c8d8e0'), .1), bev=.03, guard=False)
+    d.box((.14, .02, .18), (o - .2, YB - .05, SZ + .1), tx['wood'], rot=(-.15, 0, 0), bev=.006, guard=False)
+    d.box((.11, .022, .14), (o - .2, YB - .062, SZ + .1), mat('hr_photo1', None, hexc('#6a8aa8'), .4), rot=(-.15, 0, 0), bev=0, guard=False)
     for k, (x, z) in enumerate(((-.62, 1.32), (-.1, 1.36), (-.36, 1.62))):
         d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paperc%d' % (k % 4), None, hexc('#f2ecdc'), .88), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
         d.box((.012, .006, .012), (o + x, YB - .008, z + .12), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
@@ -346,8 +347,9 @@ def hhall(F, c):
     for x in (DX0 - .05, DX1 + .05): b.box((.1, .06, 2.2), (o + x, YB - .02, 1.1), tx['woodp'], bev=.008, guard=False)
     b.box((DX1 - DX0 + .2, .06, .1), (o, YB - .02, 2.2), tx['woodp'], bev=.008, guard=False)
     # front door: 6-panel, dark stained wood, small glass lite at the top (moon gets in), brass knob, deadbolt, chain, peephole
-    dw = tx['wood']; dk = MB('hr_door', 75)
-    dk.box((DX1 - DX0 - .02, .05, 2.12), (o, YB + .02, 1.06), dw, bev=.006, guard=False)
+    _w = (A.tex_id('fine', 'wood') or A.tex_id('wood') or [None])[0]
+    dw = A.pbr(_w, 1.6, (.62, .48, .38), 1.1, normal=False) if _w else tx['wood']; dk = MB('hr_door', 75)
+    dk.box((DX1 - DX0 - .02, .09, 2.12), (o, YB + .03, 1.06), dw, bev=.008, guard=False)
     for (px, pz, ph) in ((-.2, .45, .65), (.2, .45, .65), (-.2, 1.2, .6), (.2, 1.2, .6)):
         dk.box((.3, .02, ph), (o + px, YB - .01, pz), dw, bev=.02, guard=False)
     gd = MB('hr_glass_d', 80); gd.box((.7, .015, .32), (o, YB - .005, 1.82), glassm(), bev=0, guard=False); g_ = gd.obj(c); g_.visible_shadow = False

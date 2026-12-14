@@ -87,10 +87,10 @@ def _tex(tid, *keys):
     return None
 
 
-def pbr(tid, size=2.0, tint=None, rough_mul=1.0, uv='UV', bump=0.0):
+def pbr(tid, size=2.0, tint=None, rough_mul=1.0, uv='UV', bump=0.0, normal=True):
     """Principled material from a library texture. size = metres covered by one texture repeat.
     uv='UV' matches the engine's MB meshes (world-metre UVs)."""
-    key = (tid, size, tint, rough_mul, uv, bump)
+    key = (tid, size, tint, rough_mul, uv, bump, normal)
     if key in _MAT_CACHE: return _MAT_CACHE[key]
     m = bpy.data.materials.new('P_' + tid); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links
     bs = N['Principled BSDF']; um = N.new('ShaderNodeUVMap'); um.uv_map = uv
@@ -115,7 +115,7 @@ def pbr(tid, size=2.0, tint=None, rough_mul=1.0, uv='UV', bump=0.0):
     if r:
         t = img(r, False); mt = N.new('ShaderNodeMath'); mt.operation = 'MULTIPLY'; mt.inputs[1].default_value = rough_mul
         L.new(t.outputs['Color'], mt.inputs[0]); L.new(mt.outputs[0], bs.inputs['Roughness'])
-    n = _tex(tid, 'nor_gl', 'normal_gl', '_nor', 'normal')
+    n = _tex(tid, 'nor_gl', 'normal_gl', '_nor', 'normal') if normal else None
     if n:
         t = img(n, False); nm = N.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.2; L.new(t.outputs['Color'], nm.inputs['Color']); L.new(nm.outputs['Normal'], bs.inputs['Normal'])
     _MAT_CACHE[key] = m; return m

@@ -52,7 +52,7 @@ def leaf(name):
     b = MB(name, 93)
     b.box((.58, .03, 2.0), (.29, 0, 1.0), WD, bev=.008, guard=False)
     for zz in (.55, 1.45): b.box((.46, .035, .62), (.29, -.006, zz - .06), WD, bev=.012, guard=False)
-    b.ball(.022, (.52, -.03, 1.1), mat('brass', 'metal', hexc('#b8944a'), .3, metal=.95), seg=12, rings=8); return b.obj(c)
+    b.ball(.016, (.52, -.03, 1.1), mat('hr_iron', None, hexc('#2a2622'), .4, metal=.8), seg=12, rings=8); return b.obj(c)
 def eyes(name):
     b = MB(name, 94); g = mat('eyeglow', None, (.9, .85, .6), .3, emit=(1, .9, .6), es=12)
     for sx in (-1, 1): b.ball(.015, (sx * .06, 0, 0), g, seg=10, rings=6)
@@ -95,8 +95,8 @@ B.cams(B.cp((-.75, -.6, 1.2), (-.45, 1.6, 1.05), lens=26, w=.9, nofix=1, mv='pus
        B.cp((.1, -3.0, 1.5), (0, 2.0, 1.2), lens=30, w=1.1, nofix=1, mv='push', amt=.35))
 # ================================================================= 1  "Mom has one rule. Never open it. Never even look."
 B = F.B(1, 'hhall', 'hhall')
-B.p(mom, -.15, .45, (.45, -1.3, 1.5), 'shush', 'worried'); B.look(mom, (.45, -1.3, 1.5), 0, 1)
-B.cams(B.cp((.45, -1.3, 1.45), mom, lens=40, w=1.0, nofix=1, mv='drift', collide=False),
+B.p(mom, -.55, .5, (.9, -.25, 1.55), 'shush', 'worried'); B.look(mom, (.9, -.25, 1.55), 0, 1)
+B.cams(B.cp((.9, -.25, 1.58), mom, lens=40, w=1.0, nofix=1, mv='drift', collide=False),
        B.cp((.05, .9, 1.52), (0, 1.95, 1.5), lens=40, w=1.1, nofix=1, mv='push', amt=.3))
 # ================================================================= 2  "Last night, I woke up at three-oh-six. The house was dead quiet."
 B = F.B(2, 'hroom', 'hroom')
