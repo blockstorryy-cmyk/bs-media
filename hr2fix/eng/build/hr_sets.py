@@ -50,16 +50,16 @@ def T():
     def tex(key, words_list, size, tint=None, rm=1.0, fb=None):
         tid = None
         for w in words_list:
-            r = A.tex_find(*w)
+            r = A.tex_id(*w)
             if r: tid = r[0]; break
         tx[key] = A.pbr(tid, size, tint, rm) if tid else fb
         LOG.append(('TEX', key, tid))
     tex('wall', [('painted', 'wall'), ('plaster',), ('painted',)], 2.2, (.78, .80, .86), fb=mat('hr_wallfb', 'plaster', (.7, .72, .78)))
     tex('wall2', [('plaster',), ('painted', 'wall')], 2.4, (.86, .82, .74), fb=mat('hr_wall2fb', 'plaster', (.8, .76, .7)))
     tex('floor', [('wood', 'floor'), ('laminate',), ('planks',)], 2.0, fb=mat('hr_floorfb', 'wood', (.6, .45, .32)))
-    tex('wood', [('fine', 'wood'), ('wood', 'veneer'), ('wood',)], 1.2, fb=mat('hr_woodfb', 'wood', (.45, .32, .22)))
+    tex('wood', [('fine', 'wood'), ('wood', 'table'), ('wood',)], 1.2, fb=mat('hr_woodfb', 'wood', (.45, .32, .22)))
     tex('woodp', [('painted', 'wood'), ('planks',), ('wood',)], 1.5, (.92, .9, .86), fb=mat('hr_woodpfb', 'wood', (.85, .82, .78)))
-    tex('fabric', [('fabric',), ('cloth',)], .6, fb=mat('hr_fabfb', 'cloth', (.4, .42, .5)))
+    tex('fabric', [('fabric',), ('denim',), ('cloth',)], .6, fb=mat('hr_fabfb', 'cloth', (.4, .42, .5)))
     tex('fabric2', [('fabric', 'pattern'), ('fabric',)], .5, (.55, .6, .78), fb=mat('hr_fab2fb', 'cloth', (.4, .45, .6)))
     tex('carpet', [('carpet',), ('rug',), ('fabric',)], 1.0, (.75, .62, .55), fb=mat('hr_carpfb', 'fur', (.6, .5, .45)))
     tex('leather', [('leather',)], .6, fb=mat('hr_leafb', 'cloth', (.3, .2, .15)))
@@ -147,7 +147,7 @@ def scatter(c, rects, pools, n, seed, hr=(.06, .2), floor=False, mind=.16):
     Keeps distance between items, skips spots where the surface is the floor unless floor=True."""
     r = random.Random(seed); used = set(l[0] for l in LOG); got = []; tries = 0
     ids = []
-    for p in pools: ids += [a for a in A.find(cats=p) if a not in used and A.indoor_ok(a) and A.CAT[a].get('dimensions_mm') and max(A.CAT[a]['dimensions_mm'][:3] if isinstance(A.CAT[a]['dimensions_mm'], list) else [400]) < 600]
+    for p in pools: ids += [a for a in A.find(cats=p) if a not in used and A.indoor_ok(a) and not A.is_flat(a) and A.CAT[a].get('dimensions_mm') and max(A.CAT[a]['dimensions_mm'][:3] if isinstance(A.CAT[a]['dimensions_mm'], list) else [400]) < 600]
     r.shuffle(ids)
     while ids and len(got) < n and tries < n * 12:
         tries += 1; x0, y0, x1, y1, z0 = r.choice(rects); x, y = r.uniform(x0, x1), r.uniform(y0, y1)
@@ -210,14 +210,35 @@ def hroom(F, c):
     for k, yy in enumerate((WY0 - .25, WY1 + .25)): _cloth_plane(c, 'hr_drape%d' % k, .5, 2.28, (o + XR - .2, yy, 2.34), (0, 0, pi / 2), dr, (.04, 5))
     rb = MB('hr_rod', 72); rb.cyl(.012, WY1 - WY0 + 1.2, (o + XR - .2, (WY0 + WY1) / 2, 2.36), tx['metal'], rot=(pi / 2, 0, 0), seg=10); rb.obj(c)
     # --- furniture from the library (fronts facing into the room)
-    S.bed = put(c, [('bed', 'single'), ('bed',)], (o - 1.22, YB - 1.06, 0), '-y', fit=('d', 2.05))
-    S.nstand = put(c, [('nightstand',), ('bedside',), ('side', 'table'), ('drawer',)], (o - .33, YB - .27, 0), '-y', fit=('h', .58))
+    bd = MB('hr_bed', 77); BX, BW, BL = o - 1.22, 1.0, 2.0; y0 = YB - BL / 2 - .02
+    bd.box((BW + .06, BL + .04, .22), (BX, y0, .25), tx['wood'], bev=.012, guard=False)                  # frame rails
+    for sx in (-1, 1):
+        for sy in (-1, 1): bd.box((.07, .07, .16), (BX + sx * (BW / 2 - .01), y0 + sy * (BL / 2 - .01), .08), tx['wood'], bev=.01, guard=False)
+    bd.box((BW + .1, .06, .95), (BX, YB - .05, .48), tx['wood'], bev=.015, guard=False)                    # headboard
+    for k in range(5): bd.box((.12, .02, .5), (BX - .36 + k * .18, YB - .085, .6), tx['wood'], bev=.008, guard=False)
+    bd.box((BW - .02, BL - .04, .2), (BX, y0, .45), mat('hr_mattress', None, hexc('#e8e4dc'), .8), bev=.05, guard=False)
+    bd.box((BW + .04, BL * .72, .09), (BX + .02, y0 - BL * .12, .58), tx['fabric2'], rot=(0, .02, .015), bev=.04, guard=False)   # duvet, thrown back
+    bd.box((BW * .9, .34, .12), (BX + .03, y0 + BL * .27, .61), tx['fabric2'], rot=(.5, 0, .04), bev=.05, guard=False)            # folded-back edge
+    bd.box((.6, .36, .14), (BX - .12, YB - .3, .63), mat('hr_pillow', None, hexc('#ece8e0'), .85), rot=(.25, 0, .08), bev=.06, guard=False)
+    bd.box((.4, .3, .12), (BX + .28, YB - .35, .62), tx['fabric'], rot=(.35, 0, -.25), bev=.05, guard=False)
+    bd.box((.24, .2, .26), (BX - .3, YB - .55, .7), mat('hr_plush', 'fur', hexc('#8a6a4a')), rot=(.2, 0, .4), bev=.1, guard=False)   # old teddy
+    # nightstand: wood body, drawer, brass knob, open shelf below
+    NSX, NSY = o - .33, YB - .27
+    bd.box((.5, .4, .04), (NSX, NSY, .56), tx['wood'], bev=.008, guard=False)
+    for sx in (-1, 1): bd.box((.03, .38, .54), (NSX + sx * .235, NSY, .29), tx['wood'], bev=.005, guard=False)
+    bd.box((.47, .38, .025), (NSX, NSY, .26), tx['wood'], bev=.004, guard=False); bd.box((.47, .38, .03), (NSX, NSY, .04), tx['wood'], bev=.004, guard=False)
+    bd.box((.47, .02, .18), (NSX, NSY + .19, .44), tx['wood'], bev=.004, guard=False)
+    bd.box((.44, .025, .17), (NSX, NSY - .2, .45), tx['wood'], bev=.008, guard=False)
+    bd.ball(.016, (NSX, NSY - .22, .45), mat('hr_brass2', 'metal', hexc('#b8944a'), .3, metal=.95), seg=10, rings=6)
+    for k in range(5): bd.box((.035, .14, .2), (NSX - .17 + k * .04, NSY + .05, .375), mat('hr_bk%d' % k, 'cloth', hexc(['#6a2a24', '#24384a', '#2e4a2e', '#7a6a4a', '#3a2a40'][k]), .7), bev=.003, guard=False)
+    # rugs (procedural, library has no rug models)
+    bd.box((1.5, 1.1, .012), (o + .15, -.4, .006), tx['carpet'], rot=(0, 0, .05), bev=.004, guard=False)
+    bd.obj(c); S.bed = True; S.nstand = True
     S.desk = put(c, [('desk',), ('table', 'office'), ('table',)], (o + XR - .36, YF + 1.0, 0), '-x', fit=('w', 1.1))
     S.chair = put(c, [('chair', 'office'), ('chair', 'wood'), ('chair',)], (o + XR - .9, YF + .95, 0), pi / 2 + .5, fit=('h', .9))
     S.shelf = put(c, [('bookshelf',), ('shelf',), ('bookcase',)], (o + XL + .2, YF + .75, 0), '+x', fit=('h', 1.9))
     S.dresser = put(c, [('dresser',), ('chest', 'drawers'), ('cabinet',)], (o - .2, YF + .3, 0), '+y', fit=('w', .9))
     put(c, [('ceiling', 'lamp'), ('pendant',), ('chandelier',)], (o, 0, H - .45), '-y', fit=('h', .45), z=H - .45)
-    put(c, [('rug',), ('carpet',)], (o + .1, -.35, 0), '-y', fit=('w', 2.0))
     put(c, [('potted', 'plant'), ('plant',)], (o + XR - .3, YB - .3, 0), '-y', fit=('h', .9), jitter=.6)
     put(c, [('basket',), ('laundry',), ('bin',)], (o + XR - .35, YF + .35, 0), '-x', fit=('h', .45), jitter=.5)
     put(c, [('guitar',), ('instrument',)], (o + XL + .2, YF + .25, 0), 0.25, fit=('h', 1.0))
@@ -245,7 +266,7 @@ def hroom(F, c):
     put(c, [('clock', 'wall'), ('wall', 'clock')], (o + .1, YF + .02, 1.9), '+y', fit=('w', .3), z=1.9)
     d = MB('hr_draw', 73)
     for k in range(4):
-        d.box((.21, .004, .29), (o + XR - .02, YF + .65 + k * .26, 1.35 + (k % 2) * .08), mat('hr_paper%d' % k, 'plaster', hexc(['#f2ecdc', '#efe8d4', '#f4f0e4', '#ece2cc'][k]), .85), rot=(0, 0, pi / 2 + r.uniform(-.06, .06)), bev=0, guard=False)
+        d.box((.21, .004, .29), (o + XR - .02, YF + .65 + k * .26, 1.35 + (k % 2) * .08), mat('hr_paperc%d' % k, None, hexc(['#f2ecdc', '#efe8d4', '#f4f0e4', '#ece2cc'][k]), .88), rot=(0, 0, pi / 2 + r.uniform(-.06, .06)), bev=0, guard=False)
         d.box((.012, .006, .012), (o + XR - .025, YF + .65 + k * .26, 1.47 + (k % 2) * .08), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
     # shelf contents (dense rows of books on whatever shelf heights the ray cast finds)
     if S.shelf:
@@ -263,7 +284,7 @@ def hroom(F, c):
     for k, (x, z, w_, hh, col) in enumerate(((.42, 1.5, .3, .42, '#e8dcc0'), (.2, 1.05, .21, .29, '#f0e6d2'), (.48, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
         d.box((w_, .004, hh), (o + x, (YB - .64 if x < 1.3 else YB - .005), z), mat('hr_post%d' % k, 'cloth' if k == 3 else None, hexc(col), .8), rot=(0, (k - 1.5) * .03, 0), bev=0, guard=False)
     for k, (x, z) in enumerate(((-.55, 1.0), (-.08, 1.05), (-.3, 1.55))):
-        d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paper%d' % (k % 4), 'plaster', hexc('#f2ecdc'), .85), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
+        d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paperc%d' % (k % 4), None, hexc('#f2ecdc'), .88), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
         d.box((.012, .006, .012), (o + x, YB - .008, z + .12), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
     d.box((.3, .004, .4), (o + 1.0, YF + .005, 1.5), mat('hr_cal', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
     d.box((.3, .02, .03), (o + 1.0, YF + .01, 1.72), tx['metal'], bev=.004, guard=False)
@@ -322,7 +343,18 @@ def hhall(F, c):
     # furniture
     S.console = put(c, [('console', 'table'), ('side', 'table'), ('table', 'wood'), ('table',)], (o + XL + .22, YB - 1.0, 0), '+x', fit=('w', 1.0))
     put(c, [('coat', 'rack'), ('hanger',), ('coat',)], (o + XR - .3, YB - .5, 0), '-x', fit=('h', 1.8))
-    put(c, [('rug', 'runner'), ('rug',), ('carpet',)], (o, -.9, 0), '-y', fit=('d', 3.2))
+    rg = MB('hr_runner', 78); rg.box((.9, 3.4, .012), (o, -.9, .006), tx['carpet'], bev=.004, guard=False)
+    for zz in (2.0, ): pass
+    # gallery walls: several real framed pictures on both side walls + back wall, wall sconces, cornice
+    for sx, xw in ((1, XL + .02), (-1, XR - .02)):
+        for k, yy in enumerate((-3.2, -2.2, -1.3, .1)):
+            if sx == -1 and -1.8 < yy < -.5: continue
+            put(c, [('painting',), ('frame', 'wall'), ('picture',)], (o + xw, yy, 0), '+x' if sx == 1 else '-x', fit=('w', .42 + .12 * (k % 2)), z=1.35 + .12 * (k % 2), seed=20 + k + (sx + 1) * 5)
+        for yy in (-2.7, -.6):
+            rg.box((.08, .12, .18), (o + xw + sx * .06, yy, 1.9), tx['metal'], bev=.01, guard=False)
+            rg.ball(.05, (o + xw + sx * .12, yy, 1.98), mat('hr_sconce', None, (1, .85, .6), .3, emit=(1, .75, .45), es=.6), seg=10, rings=6)
+        rg.box((.06, YB - YF, .08), (o + xw + sx * .02, (YF + YB) / 2, H - .04), tx['woodp'], bev=.01, guard=False)
+    rg.obj(c)
     put(c, [('potted', 'plant'), ('plant',)], (o + XL + .3, YB - .3, 0), '-y', fit=('h', 1.2), jitter=.6)
     put(c, [('bench',), ('stool',), ('chair',)], (o + XR - .25, -1.0, 0), '-x', fit=('w', .9))
     put(c, [('shoe',), ('boot',), ('sneaker',)], (o + .55, YB - .45, 0), 2.6, fit=('d', .3), jitter=.3, seed=3)

@@ -119,6 +119,23 @@ def pbr(tid, size=2.0, tint=None, rough_mul=1.0, uv='UV', bump=0.0):
     _MAT_CACHE[key] = m; return m
 
 
+def tex_id(*words, no=('fabric', 'leather', 'carpet', 'rock', 'grass', 'soil', 'bark', 'metal', 'brick', 'concrete', 'asphalt', 'tile', 'roof', 'cobble')):
+    """STRICT texture search on the asset id only (tags lie: a fabric can be tagged 'wood'); 'no' words excluded unless asked for"""
+    out = []
+    for k, a in CAT.items():
+        ty = a.get('type'); ty = {0: 'hdri', 1: 'texture', 2: 'model'}.get(ty, str(ty)).lower()
+        if not ty.startswith('tex'): continue
+        kl = k.lower()
+        if all(w in kl for w in words) and not any(b in kl for b in no if b not in words): out.append(k)
+    return sorted(out)
+
+
+def is_flat(aid, r=.12):
+    d = CAT.get(aid, {}).get('dimensions_mm')
+    if not isinstance(d, (list, tuple)) or len(d) < 3: return False
+    d = sorted(float(x) for x in d[:3]); return d[0] < r * d[2]
+
+
 def tex_find(*words, n=None):
     """texture ids whose id/name/group/tags contain ALL words"""
     return find(tags=words, kind='texture', n=n)

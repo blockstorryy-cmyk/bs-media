@@ -29,18 +29,19 @@ def note(name):
     o = b.obj(c)
     for k, (s, z) in enumerate((('NEVER', .07), ('OPEN', .0), ('THE DOOR', -.07))): text(s, (0, -.004, z), (pi / 2, 0, .0), .05, mat('ink', None, hexc('#6a0a0a'), .6), c, .0015, parent=o)
     return o
-_wt = (A.tex_find('fine', 'wood') or A.tex_find('wood') or [None])[0]
+_wt = (A.tex_id('fine', 'wood') or A.tex_id('wood') or [None])[0]
 WD = A.pbr(_wt, 1.0, (.78, .64, .52)) if _wt else mat('wardw', 'wood', hexc('#5a4030'), .55)
 def wardrobe(name):
     b = MB(name, 92); dk = mat('wardin', None, (.004, .004, .005), .9)
     for (sz, lc, m) in (((1.2, .04, 2.15), (0, .29, 1.075), WD), ((.05, .62, 2.15), (-.575, 0, 1.075), WD), ((.05, .62, 2.15), (.575, 0, 1.075), WD),
                         ((1.2, .62, .05), (0, 0, .025), WD), ((1.2, .62, .05), (0, 0, 2.125), WD), ((1.1, .02, 2.0), (0, .26, 1.05), dk)):
         b.box(sz, lc, m, bev=.008, guard=False)
-    _ft = (A.tex_find('fabric') or [None])
+    _ft = (A.tex_id('fabric') or A.tex_id('denim') or [None])
     for k in range(7):
         col = [(.16, .16, .2), (.3, .14, .12), (.14, .22, .2), (.22, .18, .28), (.1, .1, .12), (.36, .3, .22), (.2, .24, .34)][k]
         cm = A.pbr(_ft[k % len(_ft)], .4, col) if _ft[0] else mat('coat%d' % k, 'cloth', col)
-        b.box((.06 + .02 * (k % 2), .44, .8 + .12 * (k % 3)), (-.48 + k * .15, .05, 1.36 - .06 * (k % 3)), cm, rot=(0, .05 * (k % 2), .14 * (k - 3)), bev=.03, guard=False)
+        b.box((.13 + .03 * (k % 2), .46, .8 + .12 * (k % 3)), (-.46 + k * .15, .04, 1.36 - .06 * (k % 3)), cm, rot=(0, .05 * (k % 2), .1 * (k - 3)), bev=.06, guard=False)
+        b.box((.16, .48, .1), (-.46 + k * .15, .04, 1.72), cm, bev=.05, guard=False)                      # shoulders
         b.tube([(-.48 + k * .15, -.17, 1.76), (-.48 + k * .15, .05, 1.8), (-.48 + k * .15, .27, 1.76)], .006, mat('hr_hanger', None, (.6, .5, .35), .4), 4)
     b.cyl(.012, 1.1, (0, .05, 1.78), mat('hr_rail', 'metal', hexc('#888888'), .3, metal=.9), rot=(0, pi / 2, 0), seg=8)
     b.box((1.28, .68, .08), (0, 0, 2.18), WD, bev=.02); b.box((.6, .03, 2.0), (.3, -.31, 1.06), WD, bev=.008, guard=False)
@@ -84,7 +85,7 @@ MZ = A.surface_z(OR - .95, .7, z0=1.2); EZ = max(.1, MZ - .40); print('mattress'
 F.kf(RM.moon.data, 'energy', [(0, 0), (S_(2) - .01, 0), (S_(2), 4200)], const=True)
 F.kf(RM.fill.data, 'energy', [(0, 0), (S_(2), 14)], const=True); F.kf(RM.under.data, 'energy', [(0, 0), (S_(2), 8)], const=True)
 F.kf(RM.fairy.data, 'energy', [(0, 0), (S_(2), 6)], const=True); F.kf(RM.night.data, 'energy', [(0, 0), (S_(2), 4)], const=True)
-red = city.point(c, (OR + NX, NY - .25, NZ + .1), 0, (1, .08, .05), .04, False); red.data['fog'] = 1; F.kf(red.data, 'energy', [(0, 0), (S_(2) - .5, 30)], const=True)
+red = city.point(c, (OR + NX, NY - .25, NZ + .1), 0, (1, .08, .05), .04, False); red.data['fog'] = 1; F.kf(red.data, 'energy', [(0, 0), (S_(2) - .5, 9)], const=True)
 F.kf(HL.moon.data, 'energy', [(0, 3200), (S_(2), 0)], const=True); F.kf(HL.lamp.data, 'energy', [(0, 0), (S_(1), 40), (S_(2), 0)], const=True); F.kf(HL.fill.data, 'energy', [(0, 14), (S_(2), 0)], const=True); F.kf(HL.night.data, 'energy', [(0, 3), (S_(2), 0)], const=True)
 redh = city.point(c, (OH + HX + .2, HY + .15, HZ + .1), 0, (1, .08, .05), .04, False); F.kf(redh.data, 'energy', [(0, 18), (S_(2), 0)], const=True)
 # ================================================================= 0  "Every night at three-oh-seven, someone knocks on our front door."
@@ -94,8 +95,8 @@ B.cams(B.cp((-.75, -.6, 1.2), (-.45, 1.6, 1.05), lens=26, w=.9, nofix=1, mv='pus
        B.cp((.1, -3.0, 1.5), (0, 2.0, 1.2), lens=30, w=1.1, nofix=1, mv='push', amt=.35))
 # ================================================================= 1  "Mom has one rule. Never open it. Never even look."
 B = F.B(1, 'hhall', 'hhall')
-B.p(mom, -.25, -.4, (.5, -2.4, 1.5), 'shush', 'worried'); B.look(mom, (.5, -2.4, 1.4), 0, 1)
-B.cams(B.cp((.6, -2.0, 1.6), mom, lens=35, w=1.0, nofix=1, mv='drift', collide=False),
+B.p(mom, -.15, .45, (.45, -1.3, 1.5), 'shush', 'worried'); B.look(mom, (.45, -1.3, 1.5), 0, 1)
+B.cams(B.cp((.5, -1.35, 1.6), mom, lens=32, w=1.0, nofix=1, mv='drift', collide=False),
        B.cp((.05, .9, 1.52), (0, 1.95, 1.5), lens=40, w=1.1, nofix=1, mv='push', amt=.3))
 # ================================================================= 2  "Last night, I woke up at three-oh-six. The house was dead quiet."
 B = F.B(2, 'hroom', 'hroom')
