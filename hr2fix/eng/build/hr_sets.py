@@ -94,7 +94,7 @@ def sheer():
     m = bpy.data.materials.new('hr_sheer'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
     bs.inputs['Base Color'].default_value = (.82, .84, .88, 1); bs.inputs['Roughness'].default_value = .8
     bs.inputs['Transmission Weight'].default_value = .55; bs.inputs['Alpha'].default_value = .72
-    try: m.surface_render_method = 'DITHERED'
+    try: m.surface_render_method = 'BLENDED'
     except Exception: pass
     for a in ('use_transparent_shadow',):
         try: setattr(m, a, True)
@@ -106,7 +106,7 @@ def glassm():
     m = bpy.data.materials.new('hr_glass'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
     bs.inputs['Base Color'].default_value = (.9, .95, 1, 1); bs.inputs['Roughness'].default_value = .02; bs.inputs['Transmission Weight'].default_value = 1.0
     bs.inputs['Alpha'].default_value = .18
-    try: m.surface_render_method = 'DITHERED'
+    try: m.surface_render_method = 'BLENDED'
     except Exception: pass
     for a in ('use_transparent_shadow',):
         try: setattr(m, a, True)
@@ -198,7 +198,7 @@ def hroom(F, c):
                      ((.1, WY1 - WY0, .045), (XR + .02, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2 + .2))):
         b.box(sz, (o + lc[0], lc[1], lc[2]), wf, bev=.006, guard=False)
     b.box((.26, WY1 - WY0 + .3, .04), (o + XR - .08, (WY0 + WY1) / 2, WZ0 - .02), wf, bev=.008, guard=False)
-    b.box((.015, WY1 - WY0, WZ1 - WZ0), (o + XR + .05, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2), glassm(), bev=0, guard=False)
+    gw = MB('hr_glass_w', 79); gw.box((.015, WY1 - WY0, WZ1 - WZ0), (o + XR + .05, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2), glassm(), bev=0, guard=False); g_ = gw.obj(c); g_.visible_shadow = False
     rad = tx['metal']
     # outside: a tree silhouette + neighbour's fence so the window is never an empty void
     put(c, [('tree',), ('bush',), ('shrub',)], (o + XR + 4.0, .2, 0), '-x', fit=('h', 5.5), outdoor=True) or None
@@ -206,7 +206,7 @@ def hroom(F, c):
     S.win = (o + XR, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2)
     # curtains (sheer, breathing) + heavier side drapes + rod
     sm = sheer(); dr = tx['fabric2']
-    for k, yy in enumerate((WY0 + .28, WY1 - .28)): _cloth_plane(c, 'hr_sheer%d' % k, .62, 2.05, (o + XR - .16, yy, 2.32), (0, 0, pi / 2), sm, (.025, 7))
+    for k, yy in enumerate((WY0 + .28, WY1 - .28)): _cloth_plane(c, 'hr_sheer%d' % k, .62, 2.05, (o + XR - .16, yy, 2.32), (0, 0, pi / 2), sm, (.025, 7)).visible_shadow = False
     for k, yy in enumerate((WY0 - .25, WY1 + .25)): _cloth_plane(c, 'hr_drape%d' % k, .5, 2.28, (o + XR - .2, yy, 2.34), (0, 0, pi / 2), dr, (.04, 5))
     rb = MB('hr_rod', 72); rb.cyl(.012, WY1 - WY0 + 1.2, (o + XR - .2, (WY0 + WY1) / 2, 2.36), tx['metal'], rot=(pi / 2, 0, 0), seg=10); rb.obj(c)
     # --- furniture from the library (fronts facing into the room)
@@ -281,11 +281,24 @@ def hroom(F, c):
     for k in range(20):
         a = k / 19; d.ball(.008, (o - 1.75 + a * 1.4, YB - .03, 2.0 - .18 * math.sin(a * pi)), mat('hr_fairy', None, (1, .7, .35), .3, emit=(1, .62, .3), es=2.0), seg=6, rings=4)
     d.tube([(o - 1.75 + a * 1.4, YB - .03, 2.0 - .18 * math.sin(a * pi)) for a in [k / 19 for k in range(20)]], .002, mat('hr_wire', None, (.05, .05, .05), .5), 4)
-    for k, (x, z, w_, hh, col) in enumerate(((.42, 1.5, .3, .42, '#e8dcc0'), (.2, 1.05, .21, .29, '#f0e6d2'), (.48, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
+    for k, (x, z, w_, hh, col) in enumerate(((.8, 1.5, .3, .42, '#e8dcc0'), (1.0, 1.08, .21, .29, '#f0e6d2'), (.75, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
         d.box((w_, .004, hh), (o + x, (YB - .64 if x < 1.3 else YB - .005), z), mat('hr_post%d' % k, 'cloth' if k == 3 else None, hexc(col), .8), rot=(0, (k - 1.5) * .03, 0), bev=0, guard=False)
     for k, (x, z) in enumerate(((-.55, 1.0), (-.08, 1.05), (-.3, 1.55))):
         d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paperc%d' % (k % 4), None, hexc('#f2ecdc'), .88), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
         d.box((.012, .006, .012), (o + x, YB - .008, z + .12), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
+    for (sz, lc) in (((.02, YB - YF, .9), (XL + .012, 0, .45)), ((DX0 - .1 - XL, .02, .9), ((XL + DX0 - .1) / 2, YF + .012, .45))):
+        d.box(sz, (o + lc[0], lc[1], lc[2]), tx['woodp'], bev=0, guard=False)
+    d.box((.03, YB - YF, .04), (o + XL + .02, 0, .92), tx['wood'], bev=.006, guard=False)
+    cork = mat('hr_cork', 'cloth', hexc('#a07a50'), .9)
+    d.box((.02, 1.0, .7), (o + XL + .015, 1.05, 1.5), cork, bev=.004, guard=False)
+    for k in range(4): d.box((.03, 1.04 if k < 2 else .03, .03 if k < 2 else .74), (o + XL + .02, 1.05 + (0 if k < 2 else (-.51 if k == 2 else .51)), 1.5 + ((-.36 if k == 0 else .36) if k < 2 else 0)), tx['wood'], bev=.004, guard=False)
+    for k in range(14):
+        yy = .65 + (k % 5) * .19 + r.uniform(-.03, .03); zz = 1.28 + (k // 5) * .2 + r.uniform(-.03, .03); w_, hh = r.choice(((.1, .14), (.14, .1), (.12, .12), (.09, .09)))
+        col = r.choice(['#f2ecdc', '#e8d8b8', '#d0e0f0', '#f0d0c0', '#ffffff', '#e0e8c8', '#202830', '#584030'])
+        d.box((.004, w_, hh), (o + XL + .03, yy, zz), mat('hr_ph_' + col, None, hexc(col), .6), rot=(r.uniform(-.08, .08), 0, 0), bev=0, guard=False)
+        d.box((.008, .012, .012), (o + XL + .034, yy, zz + hh / 2 - .015), mat('hr_pin%d' % (k % 3), None, [(.8, .1, .1), (.1, .3, .8), (.9, .8, .1)][k % 3], .3), bev=.003, guard=False)
+    for k, (yy, col) in enumerate(((-.4, '#a02a2a'), (-.15, '#2a4a8a'), (.1, '#e0a020'))):
+        d.poly([(-.12, 0), (.12, 0), (0, -.32)], .004, mat('hr_pen%d' % k, 'cloth', hexc(col), .8), xf=None) if False else d.box((.004, .2, .28), (o + XL + .02, yy, 2.05), mat('hr_pen%d' % k, 'cloth', hexc(col), .8), rot=(.25 * (k - 1), 0, 0), bev=0, guard=False)
     d.box((.3, .004, .4), (o + 1.0, YF + .005, 1.5), mat('hr_cal', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
     d.box((.3, .02, .03), (o + 1.0, YF + .01, 1.72), tx['metal'], bev=.004, guard=False)
     d.obj(c)
@@ -331,7 +344,7 @@ def hhall(F, c):
     dk.box((DX1 - DX0 - .02, .05, 2.12), (o, YB + .02, 1.06), dw, bev=.006, guard=False)
     for (px, pz, ph) in ((-.2, .45, .65), (.2, .45, .65), (-.2, 1.2, .6), (.2, 1.2, .6)):
         dk.box((.3, .02, ph), (o + px, YB - .01, pz), dw, bev=.02, guard=False)
-    dk.box((.7, .015, .32), (o, YB - .005, 1.82), glassm(), bev=0, guard=False)
+    gd = MB('hr_glass_d', 80); gd.box((.7, .015, .32), (o, YB - .005, 1.82), glassm(), bev=0, guard=False); g_ = gd.obj(c); g_.visible_shadow = False
     for zz in (1.66, 1.98): dk.box((.74, .03, .03), (o, YB - .01, zz), dw, bev=.006, guard=False)
     brass = mat('hr_brass', 'metal', hexc('#b8944a'), .3, metal=.95)
     dk.ball(.032, (o + .38, YB - .06, 1.0), brass, seg=14, rings=10); dk.box((.05, .02, .16), (o + .38, YB - .015, 1.0), brass, bev=.008, guard=False)
@@ -354,6 +367,11 @@ def hhall(F, c):
             rg.box((.08, .12, .18), (o + xw + sx * .06, yy, 1.9), tx['metal'], bev=.01, guard=False)
             rg.ball(.05, (o + xw + sx * .12, yy, 1.98), mat('hr_sconce', None, (1, .85, .6), .3, emit=(1, .75, .45), es=.6), seg=10, rings=6)
         rg.box((.06, YB - YF, .08), (o + xw + sx * .02, (YF + YB) / 2, H - .04), tx['woodp'], bev=.01, guard=False)
+    for xx in (-.8, .8):
+        rg.box((.08, .1, .16), (o + xx, YB - .05, 1.85), tx['metal'], bev=.01, guard=False)
+        rg.ball(.05, (o + xx, YB - .12, 1.92), mat('hr_sconce', None, (1, .85, .6), .3, emit=(1, .75, .45), es=.6), seg=10, rings=6)
+    rg.box((.3, .08, .36), (o - 1.1, YB - .04, 1.62), tx['wood'], bev=.01, guard=False)
+    for k in range(4): rg.cyl(.006, .04, (o - 1.2 + k * .065, YB - .1, 1.5), tx['metal'], rot=(pi / 2, 0, 0), seg=6)
     rg.obj(c)
     put(c, [('potted', 'plant'), ('plant',)], (o + XL + .3, YB - .3, 0), '-y', fit=('h', 1.2), jitter=.6)
     put(c, [('bench',), ('stool',), ('chair',)], (o + XR - .25, -1.0, 0), '-x', fit=('w', .9))
@@ -381,7 +399,7 @@ def hhall(F, c):
     hk = MB('hr_hooks', 76); hk.box((.9, .03, .1), (o + XR - .02, YB - 1.3, 1.65), tx['wood'], rot=(0, 0, pi / 2), bev=.008, guard=False)
     for k in range(4):
         y = YB - 1.65 + k * .22; hk.cyl(.01, .07, (o + XR - .06, y, 1.66), brass, rot=(0, pi / 2, 0), seg=8)
-        if k != 2: hk.box((.12, .3, .85 - .1 * k), (o + XR - .12, y, 1.22 + .05 * k), [tx['fabric'], tx['fabric2'], tx['leather'], tx['fabric']][k], rot=(0, .05, 0), bev=.05, guard=False)
+        if k in (0, 3): hk.ball(.07, (o + XR - .1, y, 1.6), tx['leather'], seg=12, rings=8)
     hk.obj(c)
     S.dust = dust(c, 'hh_dust', (o, YB - 1.0, 1.5), (1.4, 1.6, 1.4), 180, 5)
     S.moon = worlds.city.spot(c, (o, YB + 3.5, 3.4), (o, YB - 2.5, .2), 0, (.55, .68, 1.0), ang=.45, r=.05)

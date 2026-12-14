@@ -54,7 +54,7 @@ def leaf(name):
     for zz in (.55, 1.45): b.box((.46, .035, .62), (.29, -.006, zz - .06), WD, bev=.012, guard=False)
     b.ball(.022, (.52, -.03, 1.1), mat('brass', 'metal', hexc('#b8944a'), .3, metal=.95), seg=12, rings=8); return b.obj(c)
 def eyes(name):
-    b = MB(name, 94); g = mat('eyeglow', None, (.9, .85, .6), .3, emit=(1, .9, .6), es=6)
+    b = MB(name, 94); g = mat('eyeglow', None, (.9, .85, .6), .3, emit=(1, .9, .6), es=12)
     for sx in (-1, 1): b.ball(.016, (sx * .085, 0, 0), g, seg=10, rings=6)
     return b.obj(c)
 CLK1 = F.prop(clock('clk306', '3:06')); CLK2 = F.prop(clock('clk307', '3:07')); CLKH = F.prop(clock('clkh', '3:07'))
@@ -76,7 +76,7 @@ def leaf_fn(t, st):
     u = max(0.0, min(1.0, (t - (S_(4) + 1.9)) / 2.2)); a -= .7 * (u * u * (3 - 2 * u))
     return (Vector((OR + WX - .6, WY - .31, .06)), Euler((0, 0, a)).to_quaternion(), 1.0)
 LEAF.fn(S_(2) - .5, leaf_fn)
-EYES.at(0, (OR + WX - .25, WY - .2, 1.6)); EYES.on(S_(4) + 2.6, 99)
+EYES.at(0, (OR + WX - .08, WY - .18, 1.55)); EYES.on(S_(4) + 2.6, 99)
 NX, NY = -.3, 1.62; NZ = A.surface_z(OR + NX, NY, z0=1.2)
 CLK1.at(0, (OR + NX, NY, NZ + .002), (0, 0, .6)); CLK1.on(S_(2) - .5, KN[0] - .35)
 CLK2.at(0, (OR + NX, NY, NZ + .002), (0, 0, .6)); CLK2.on(KN[0] - .35, 99)
