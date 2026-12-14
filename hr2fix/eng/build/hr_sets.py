@@ -283,7 +283,13 @@ def hroom(F, c):
     d.tube([(o - 1.75 + a * 1.4, YB - .03, 2.0 - .18 * math.sin(a * pi)) for a in [k / 19 for k in range(20)]], .002, mat('hr_wire', None, (.05, .05, .05), .5), 4)
     for k, (x, z, w_, hh, col) in enumerate(((.8, 1.5, .3, .42, '#e8dcc0'), (1.0, 1.08, .21, .29, '#f0e6d2'), (.75, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
         d.box((w_, .004, hh), (o + x, (YB - .64 if x < 1.3 else YB - .005), z), mat('hr_post%d' % k, 'cloth' if k == 3 else None, hexc(col), .8), rot=(0, (k - 1.5) * .03, 0), bev=0, guard=False)
-    for k, (x, z) in enumerate(((-.55, 1.0), (-.08, 1.05), (-.3, 1.55))):
+    d.box((.6, .18, .025), (o - .32, YB - .09, 1.0), tx['wood'], bev=.004, guard=False)
+    for sx in (-1, 1): d.box((.02, .15, .1), (o - .32 + sx * .25, YB - .08, .94), tx['wood'], bev=.003, guard=False)
+    books_row(d, o - .6, YB - .1, 1.0125, 9, 'x', 41, .14)
+    d.box((.16, .1, .2), (o - .08, YB - .1, 1.11), mat('hr_jar', None, hexc('#c8d8e0'), .1), bev=.03, guard=False)
+    d.box((.14, .02, .18), (o - .2, YB - .05, 1.1), tx['wood'], rot=(-.15, 0, 0), bev=.006, guard=False)
+    d.box((.11, .022, .14), (o - .2, YB - .062, 1.1), mat('hr_photo1', None, hexc('#6a8aa8'), .4), rot=(-.15, 0, 0), bev=0, guard=False)
+    for k, (x, z) in enumerate(((-.62, 1.32), (-.1, 1.36), (-.36, 1.62))):
         d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paperc%d' % (k % 4), None, hexc('#f2ecdc'), .88), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
         d.box((.012, .006, .012), (o + x, YB - .008, z + .12), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
     for (sz, lc) in (((.02, YB - YF, .9), (XL + .012, 0, .45)), ((DX0 - .1 - XL, .02, .9), ((XL + DX0 - .1) / 2, YF + .012, .45))):
@@ -379,9 +385,9 @@ def hhall(F, c):
     put(c, [('boot',), ('shoe',)], (o + .75, YB - .5, 0), 2.9, fit=('d', .3), jitter=.3, seed=4)
     put(c, [('umbrella',), ('cane',), ('broom',)], (o + .7, YB - .15, 0), .2, fit=('h', .9))
     put(c, [('mirror',)], (o + XL + .02, YB - 1.0, 1.55), '+x', fit=('h', .8), z=1.2)
-    put(c, [('painting',), ('frame', 'wall'), ('picture',)], (o - 1.05, YB - .02, 1.5), '-y', fit=('w', .45), z=1.3, seed=7)
+    put(c, [('painting',), ('frame', 'wall'), ('picture',)], (o - 1.05, YB - .02, 1.5), '-y', fit=('w', .6), z=1.25, seed=7)
     put(c, [('clock', 'wall'), ('painting',)], (o + 1.05, YB - .02, 1.7), '-y', fit=('w', .32), z=1.6, seed=8)
-    put(c, [('shelf', 'wall'), ('shelf',)], (o + 1.05, YB - .1, 1.2), '-y', fit=('w', .5), z=1.1, seed=9)
+
     put(c, [('frame', 'wall'), ('painting',), ('picture',)], (o + XR - .02, -1.0, 1.55), '-x', fit=('w', .6), z=1.45, seed=3)
     put(c, [('painting',), ('frame', 'wall'), ('picture',)], (o + XR - .02, -2.6, 1.6), '-x', fit=('w', .5), z=1.5, seed=4)
     put(c, [('painting',), ('frame', 'wall')], (o + XL + .02, -2.2, 1.6), '+x', fit=('w', .7), z=1.45, seed=5)
@@ -402,7 +408,7 @@ def hhall(F, c):
         if k in (0, 3): hk.ball(.07, (o + XR - .1, y, 1.6), tx['leather'], seg=12, rings=8)
     hk.obj(c)
     S.dust = dust(c, 'hh_dust', (o, YB - 1.0, 1.5), (1.4, 1.6, 1.4), 180, 5)
-    S.moon = worlds.city.spot(c, (o, YB + 3.5, 3.4), (o, YB - 2.5, .2), 0, (.55, .68, 1.0), ang=.45, r=.05)
+    S.moon = worlds.city.spot(c, (o, YB - .25, 2.05), (o, YB - 3.0, .0), 0, (.55, .68, 1.0), ang=.9, r=.2)
     S.night = worlds.city.point(c, (o + XR - .05, -2.0, .3), 0, (1, .7, .4), .03, False)       # plug-in nightlight by the stairs
     S.fill = worlds.city.point(c, (o, -1.0, 2.4), 0, (.6, .7, 1.0), 1.5, False)
     S.lamp = worlds.city.point(c, (o + XL + .3, YB - 1.35, 1.25), 0, (1, .72, .45), .12, True)

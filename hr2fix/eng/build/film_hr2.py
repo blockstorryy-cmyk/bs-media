@@ -55,7 +55,7 @@ def leaf(name):
     b.ball(.022, (.52, -.03, 1.1), mat('brass', 'metal', hexc('#b8944a'), .3, metal=.95), seg=12, rings=8); return b.obj(c)
 def eyes(name):
     b = MB(name, 94); g = mat('eyeglow', None, (.9, .85, .6), .3, emit=(1, .9, .6), es=12)
-    for sx in (-1, 1): b.ball(.016, (sx * .085, 0, 0), g, seg=10, rings=6)
+    for sx in (-1, 1): b.ball(.015, (sx * .06, 0, 0), g, seg=10, rings=6)
     return b.obj(c)
 CLK1 = F.prop(clock('clk306', '3:06')); CLK2 = F.prop(clock('clk307', '3:07')); CLKH = F.prop(clock('clkh', '3:07'))
 NOTE = F.prop(note('note')); WARD = F.prop(wardrobe('ward')); LEAF = F.prop(leaf('leaf')); EYES = F.prop(eyes('eyes'))
@@ -76,7 +76,7 @@ def leaf_fn(t, st):
     u = max(0.0, min(1.0, (t - (S_(4) + 1.9)) / 2.2)); a -= .7 * (u * u * (3 - 2 * u))
     return (Vector((OR + WX - .6, WY - .31, .06)), Euler((0, 0, a)).to_quaternion(), 1.0)
 LEAF.fn(S_(2) - .5, leaf_fn)
-EYES.at(0, (OR + WX - .08, WY - .18, 1.55)); EYES.on(S_(4) + 2.6, 99)
+EYES.at(0, (OR + WX - .14, WY - .26, 1.55)); EYES.on(S_(4) + 2.6, 99)
 NX, NY = -.3, 1.62; NZ = A.surface_z(OR + NX, NY, z0=1.2)
 CLK1.at(0, (OR + NX, NY, NZ + .002), (0, 0, .6)); CLK1.on(S_(2) - .5, KN[0] - .35)
 CLK2.at(0, (OR + NX, NY, NZ + .002), (0, 0, .6)); CLK2.on(KN[0] - .35, 99)
@@ -86,7 +86,7 @@ F.kf(RM.moon.data, 'energy', [(0, 0), (S_(2) - .01, 0), (S_(2), 4200)], const=Tr
 F.kf(RM.fill.data, 'energy', [(0, 0), (S_(2), 14)], const=True); F.kf(RM.under.data, 'energy', [(0, 0), (S_(2), 8)], const=True)
 F.kf(RM.fairy.data, 'energy', [(0, 0), (S_(2), 6)], const=True); F.kf(RM.night.data, 'energy', [(0, 0), (S_(2), 4)], const=True)
 red = city.point(c, (OR + NX, NY - .25, NZ + .1), 0, (1, .08, .05), .04, False); red.data['fog'] = 1; F.kf(red.data, 'energy', [(0, 0), (S_(2) - .5, 9)], const=True)
-F.kf(HL.moon.data, 'energy', [(0, 3200), (S_(2), 0)], const=True); F.kf(HL.lamp.data, 'energy', [(0, 0), (S_(1), 40), (S_(2), 0)], const=True); F.kf(HL.fill.data, 'energy', [(0, 14), (S_(2), 0)], const=True); F.kf(HL.night.data, 'energy', [(0, 3), (S_(2), 0)], const=True)
+F.kf(HL.moon.data, 'energy', [(0, 160), (S_(2), 0)], const=True); F.kf(HL.lamp.data, 'energy', [(0, 0), (S_(1), 40), (S_(2), 0)], const=True); F.kf(HL.fill.data, 'energy', [(0, 14), (S_(2), 0)], const=True); F.kf(HL.night.data, 'energy', [(0, 3), (S_(2), 0)], const=True)
 redh = city.point(c, (OH + HX + .2, HY + .15, HZ + .1), 0, (1, .08, .05), .04, False); F.kf(redh.data, 'energy', [(0, 18), (S_(2), 0)], const=True)
 # ================================================================= 0  "Every night at three-oh-seven, someone knocks on our front door."
 B = F.B(0, 'hhall', 'hhall')
@@ -96,7 +96,7 @@ B.cams(B.cp((-.75, -.6, 1.2), (-.45, 1.6, 1.05), lens=26, w=.9, nofix=1, mv='pus
 # ================================================================= 1  "Mom has one rule. Never open it. Never even look."
 B = F.B(1, 'hhall', 'hhall')
 B.p(mom, -.15, .45, (.45, -1.3, 1.5), 'shush', 'worried'); B.look(mom, (.45, -1.3, 1.5), 0, 1)
-B.cams(B.cp((.5, -1.35, 1.6), mom, lens=32, w=1.0, nofix=1, mv='drift', collide=False),
+B.cams(B.cp((.45, -1.3, 1.45), mom, lens=40, w=1.0, nofix=1, mv='drift', collide=False),
        B.cp((.05, .9, 1.52), (0, 1.95, 1.5), lens=40, w=1.1, nofix=1, mv='push', amt=.3))
 # ================================================================= 2  "Last night, I woke up at three-oh-six. The house was dead quiet."
 B = F.B(2, 'hroom', 'hroom')

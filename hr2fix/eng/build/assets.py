@@ -66,7 +66,9 @@ def place(coll, aid, loc, rz=0.0, fit=None, scale=1.0, name=None):
     """instance an asset: base centred on loc (x, y, floor z). fit=('h'|'w'|'d', metres) rescales to a target size."""
     obs, lo, hi = _load(aid); size = hi - lo
     s = scale
-    if fit: ax, m = fit; s = m / max(1e-4, {'h': size.z, 'w': size.x, 'd': size.y}[ax])
+    if fit:
+        ax, m = fit; s = m / max(1e-4, {'h': size.z, 'w': size.x, 'd': size.y}[ax])
+        if max(size) * s > 2.5 * m: s = 2.5 * m / max(1e-4, max(size))      # never blow a prop up to wall size (thin axis fits)
     root = bpy.data.objects.new(name or ('A_' + aid), None); coll.objects.link(root)
     root.location = loc; root.rotation_euler = (0, 0, rz); root.scale = (s,) * 3
     off = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -155,7 +157,7 @@ def pick(cands, kind='model', indoor=True):
 
 SKIP_RAY = ('hr_dust', 'hh_dust', 'hr_sheer', 'hr_drape', 'hr_rod', 'hr_fairy')
 BAD = ('rock', 'tree', 'grass', 'picnic', 'drill', 'jerry', 'cleaner', 'mousetrap', 'power', 'security', 'camera_', 'fence', 'shed', 'building',
-       'stump', 'log_', 'barrel', 'industrial', 'gas', 'canister', 'pallet', 'cinder', 'brick', 'pipe', 'boulder', 'cliff', 'debris', 'trash', 'dumpster', 'weed', 'moss', 'leaves', 'ground', 'forest', 'bermuda', 'rock_face', 'picnic', 'outdoor', 'garden', 'lion', 'statue')
+       'stump', 'log_', 'barrel', 'industrial', 'gas', 'canister', 'pallet', 'cinder', 'brick', 'pipe', 'boulder', 'cliff', 'debris', 'trash', 'dumpster', 'weed', 'moss', 'leaves', 'ground', 'forest', 'bermuda', 'rock_face', 'picnic', 'outdoor', 'garden', 'lion', 'statue', 'potted_plant_02')
 def indoor_ok(aid):
     a = CAT.get(aid, {}); hay = (aid + ' ' + str(a.get('name', '')) + ' ' + ' '.join(map(str, a.get('tags', [])))).lower()
     return not any(b in hay for b in BAD)
