@@ -48,6 +48,13 @@ def _load(aid):
     if aid in _MODEL_CACHE: return _MODEL_CACHE[aid]
     with bpy.data.libraries.load(_blend_path(aid), link=False) as (src, dst): dst.objects = list(src.objects)
     obs = [o for o in dst.objects if o is not None and o.type == 'MESH']
+    for o in obs:
+        for sl in o.material_slots:
+            m = sl.material
+            if m and m.use_nodes:
+                for n in m.node_tree.nodes:
+                    if n.bl_idname == 'ShaderNodeBsdfPrincipled' and 'Emission Strength' in n.inputs and not n.inputs['Emission Strength'].is_linked: n.inputs['Emission Strength'].default_value = 0.0
+                    if n.bl_idname == 'ShaderNodeEmission': n.inputs['Strength'].default_value = 0.0
     lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
     for o in obs:
         for c in o.bound_box:
@@ -117,20 +124,21 @@ def tex_find(*words, n=None):
     return find(tags=words, kind='texture', n=n)
 
 
-def pick(cands, kind='model'):
-    """first existing id from a list of keyword tuples / explicit ids"""
+def pick(cands, kind='model', indoor=True):
+    """first existing id from a list of keyword tuples / explicit ids (indoor=True drops outdoor/nature/industrial props)"""
     for c in cands:
         if isinstance(c, str):
             if c in CAT: return c
             continue
         r = find(tags=c, kind=kind)
+        if indoor and kind == 'model': r = [x for x in r if indoor_ok(x)]
         if r: return r[0]
     return None
 
 
 SKIP_RAY = ('hr_dust', 'hh_dust', 'hr_sheer', 'hr_drape', 'hr_rod', 'hr_fairy')
 BAD = ('rock', 'tree', 'grass', 'picnic', 'drill', 'jerry', 'cleaner', 'mousetrap', 'power', 'security', 'camera_', 'fence', 'shed', 'building',
-       'stump', 'log_', 'barrel', 'industrial', 'gas', 'canister', 'pallet', 'cinder', 'brick', 'pipe', 'boulder', 'cliff', 'debris', 'trash', 'dumpster', 'weed', 'moss')
+       'stump', 'log_', 'barrel', 'industrial', 'gas', 'canister', 'pallet', 'cinder', 'brick', 'pipe', 'boulder', 'cliff', 'debris', 'trash', 'dumpster', 'weed', 'moss', 'leaves', 'ground', 'forest', 'bermuda', 'rock_face', 'picnic', 'outdoor', 'garden', 'lion', 'statue')
 def indoor_ok(aid):
     a = CAT.get(aid, {}); hay = (aid + ' ' + str(a.get('name', '')) + ' ' + ' '.join(map(str, a.get('tags', [])))).lower()
     return not any(b in hay for b in BAD)

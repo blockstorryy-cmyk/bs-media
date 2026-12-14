@@ -29,6 +29,16 @@ def grade(sc, mood=None):
     for ld in bpy.data.lights:
         if ld.type == 'POINT' and not ld.get('fog'): ld.volume_factor = 0.0
     ee = sc.eevee
+    for ob in sc.objects:                          # kill shadow acne (diagonal cross-hatch on doors/furniture): softer, filtered shadows
+        if ob.type == 'LIGHT':
+            ld = ob.data
+            for a, v in (('shadow_filter_radius', 3.0), ('shadow_resolution_scale', 1.0), ('use_shadow_jitter', True), ('shadow_jitter_overblur', 20.0)):
+                try: setattr(ld, a, v)
+                except Exception: pass
+            if ld.type in ('POINT', 'SPOT') and ld.shadow_soft_size < .12: ld.shadow_soft_size = .12
+    for a, v in (('shadow_ray_count', 3), ('shadow_step_count', 12), ('use_shadow_jitter_viewport', True)):
+        try: setattr(ee, a, v)
+        except Exception: pass
     for a, v in (('use_volumetric_shadows', CFG.get('vshadow', False)), ('volumetric_tile_size', CFG.get('vtile', '2')), ('volumetric_samples', CFG.get('vsamp', 64)), ('volumetric_end', CFG.get('vend', 40.0)), ('volumetric_light_clamp', 6.0)):
         LK._set(ee, a, v)
     w = sc.world

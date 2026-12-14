@@ -28,9 +28,9 @@ def _init():
     if A.ROOT is None: A.init(ROOT)
 
 
-def put(c, cands, loc, look='-y', fit=None, jitter=0.0, name=None, z=None, seed=0):
+def put(c, cands, loc, look='-y', fit=None, jitter=0.0, name=None, z=None, seed=0, outdoor=False):
     """place the first library model matching cands; z=None -> on the floor (loc[2]); returns root or None"""
-    aid = A.pick(cands)
+    aid = A.pick(cands, indoor=not outdoor)
     if not aid: LOG.append(('MISSING', cands)); print('ASSET MISSING', cands); return None
     r = random.Random(hash((aid, loc[0], loc[1], seed)) & 0xffff)
     rz = LOOK[look] if isinstance(look, str) else look
@@ -201,7 +201,7 @@ def hroom(F, c):
     b.box((.015, WY1 - WY0, WZ1 - WZ0), (o + XR + .05, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2), glassm(), bev=0, guard=False)
     rad = tx['metal']
     # outside: a tree silhouette + neighbour's fence so the window is never an empty void
-    put(c, [('tree',), ('bush',), ('shrub',)], (o + XR + 4.0, .2, 0), '-x', fit=('h', 5.5)) or None
+    put(c, [('tree',), ('bush',), ('shrub',)], (o + XR + 4.0, .2, 0), '-x', fit=('h', 5.5), outdoor=True) or None
     b.obj(c)
     S.win = (o + XR, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2)
     # curtains (sheer, breathing) + heavier side drapes + rod
@@ -228,7 +228,9 @@ def hroom(F, c):
     put(c, [('box', 'cardboard'), ('crate',), ('box',)], (o + XL + .3, YB - 2.55, 0), '+x', fit=('h', .35), jitter=.3)
     bpy.context.view_layer.update()
     # clutter on surfaces (ray-cast heights)
-    on_top(c, [('table', 'lamp'), ('desk', 'lamp'), ('lamp',)], o - .5, YB - .16, '-y', fit=('h', .36))
+    on_top(c, [('table', 'lamp'), ('lamp', 'shade')], o - .17, YB - .14, '-y', fit=('h', .34))
+    # back wall above the nightstand: framed photo + pinned drawings + a hook with a cap
+    put(c, [('frame', 'photo'), ('picture', 'frame'), ('painting',)], (o - .3, YB - .02, 1.25), '-y', fit=('w', .3), z=1.15, seed=13)
     on_top(c, [('desk', 'lamp'), ('lamp',)], o + XR - .25, YF + .7, '-x', fit=('h', .45), seed=5)
     on_top(c, [('book',), ('books',)], o + XR - .3, YF + 1.25, '-x', fit=('h', .1), seed=6)
     on_top(c, [('mug',), ('cup',)], o + XR - .5, YF + 1.35, '-x', fit=('h', .1), seed=7)
@@ -260,6 +262,9 @@ def hroom(F, c):
     d.tube([(o - 1.75 + a * 1.4, YB - .03, 2.0 - .18 * math.sin(a * pi)) for a in [k / 19 for k in range(20)]], .002, mat('hr_wire', None, (.05, .05, .05), .5), 4)
     for k, (x, z, w_, hh, col) in enumerate(((.42, 1.5, .3, .42, '#e8dcc0'), (.2, 1.05, .21, .29, '#f0e6d2'), (.48, .9, .2, .27, '#efe0c8'), (1.62, 1.6, .5, .7, '#2a3a5a'))):
         d.box((w_, .004, hh), (o + x, (YB - .64 if x < 1.3 else YB - .005), z), mat('hr_post%d' % k, 'cloth' if k == 3 else None, hexc(col), .8), rot=(0, (k - 1.5) * .03, 0), bev=0, guard=False)
+    for k, (x, z) in enumerate(((-.55, 1.0), (-.08, 1.05), (-.3, 1.55))):
+        d.box((.2, .004, .27), (o + x, YB - .004, z), mat('hr_paper%d' % (k % 4), 'plaster', hexc('#f2ecdc'), .85), rot=(0, (k - 1) * .07, 0), bev=0, guard=False)
+        d.box((.012, .006, .012), (o + x, YB - .008, z + .12), mat('hr_pin', None, (.8, .1, .1), .3), bev=.003, guard=False)
     d.box((.3, .004, .4), (o + 1.0, YF + .005, 1.5), mat('hr_cal', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
     d.box((.3, .02, .03), (o + 1.0, YF + .01, 1.72), tx['metal'], bev=.004, guard=False)
     d.obj(c)
@@ -350,6 +355,7 @@ def hhall(F, c):
     S.moon = worlds.city.spot(c, (o, YB + 3.5, 3.4), (o, YB - 2.5, .2), 0, (.55, .68, 1.0), ang=.45, r=.05)
     S.night = worlds.city.point(c, (o + XR - .05, -2.0, .3), 0, (1, .7, .4), .03, False)       # plug-in nightlight by the stairs
     S.fill = worlds.city.point(c, (o, -1.0, 2.4), 0, (.6, .7, 1.0), 1.5, False)
+    S.lamp = worlds.city.point(c, (o + XL + .3, YB - 1.35, 1.25), 0, (1, .72, .45), .12, True)
     S.door = (o, YB)
     F.hhall = S; return S
 

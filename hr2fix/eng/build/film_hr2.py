@@ -36,7 +36,12 @@ def wardrobe(name):
     for (sz, lc, m) in (((1.2, .04, 2.15), (0, .29, 1.075), WD), ((.05, .62, 2.15), (-.575, 0, 1.075), WD), ((.05, .62, 2.15), (.575, 0, 1.075), WD),
                         ((1.2, .62, .05), (0, 0, .025), WD), ((1.2, .62, .05), (0, 0, 2.125), WD), ((1.1, .02, 2.0), (0, .26, 1.05), dk)):
         b.box(sz, lc, m, bev=.008, guard=False)
-    for k in range(5): b.box((.08, .4, .7), (-.45 + k * .1, .05, 1.35), mat('coat%d' % k, 'cloth', hexc(['#2a2a30', '#3a2a2a', '#2a3030', '#302a3a', '#1e1e22'][k])), rot=(0, 0, .1 * k), bev=.02, guard=False)
+    _ft = (A.tex_find('fabric') or [None])
+    for k in range(7):
+        col = [(.16, .16, .2), (.3, .14, .12), (.14, .22, .2), (.22, .18, .28), (.1, .1, .12), (.36, .3, .22), (.2, .24, .34)][k]
+        cm = A.pbr(_ft[k % len(_ft)], .4, col) if _ft[0] else mat('coat%d' % k, 'cloth', col)
+        b.box((.06 + .02 * (k % 2), .44, .8 + .12 * (k % 3)), (-.48 + k * .15, .05, 1.36 - .06 * (k % 3)), cm, rot=(0, .05 * (k % 2), .14 * (k - 3)), bev=.03, guard=False)
+        b.tube([(-.48 + k * .15, -.17, 1.76), (-.48 + k * .15, .05, 1.8), (-.48 + k * .15, .27, 1.76)], .006, mat('hr_hanger', None, (.6, .5, .35), .4), 4)
     b.cyl(.012, 1.1, (0, .05, 1.78), mat('hr_rail', 'metal', hexc('#888888'), .3, metal=.9), rot=(0, pi / 2, 0), seg=8)
     b.box((1.28, .68, .08), (0, 0, 2.18), WD, bev=.02); b.box((.6, .03, 2.0), (.3, -.31, 1.06), WD, bev=.008, guard=False)
     for zz in (.55, 1.45): b.box((.46, .035, .62), (.3, -.318, zz), WD, bev=.012, guard=False)
@@ -80,7 +85,7 @@ F.kf(RM.moon.data, 'energy', [(0, 0), (S_(2) - .01, 0), (S_(2), 4200)], const=Tr
 F.kf(RM.fill.data, 'energy', [(0, 0), (S_(2), 14)], const=True); F.kf(RM.under.data, 'energy', [(0, 0), (S_(2), 8)], const=True)
 F.kf(RM.fairy.data, 'energy', [(0, 0), (S_(2), 6)], const=True); F.kf(RM.night.data, 'energy', [(0, 0), (S_(2), 4)], const=True)
 red = city.point(c, (OR + NX, NY - .25, NZ + .1), 0, (1, .08, .05), .04, False); red.data['fog'] = 1; F.kf(red.data, 'energy', [(0, 0), (S_(2) - .5, 30)], const=True)
-F.kf(HL.moon.data, 'energy', [(0, 3200), (S_(2), 0)], const=True); F.kf(HL.fill.data, 'energy', [(0, 14), (S_(2), 0)], const=True); F.kf(HL.night.data, 'energy', [(0, 3), (S_(2), 0)], const=True)
+F.kf(HL.moon.data, 'energy', [(0, 3200), (S_(2), 0)], const=True); F.kf(HL.lamp.data, 'energy', [(0, 0), (S_(1), 40), (S_(2), 0)], const=True); F.kf(HL.fill.data, 'energy', [(0, 14), (S_(2), 0)], const=True); F.kf(HL.night.data, 'energy', [(0, 3), (S_(2), 0)], const=True)
 redh = city.point(c, (OH + HX + .2, HY + .15, HZ + .1), 0, (1, .08, .05), .04, False); F.kf(redh.data, 'energy', [(0, 18), (S_(2), 0)], const=True)
 # ================================================================= 0  "Every night at three-oh-seven, someone knocks on our front door."
 B = F.B(0, 'hhall', 'hhall')
@@ -90,13 +95,13 @@ B.cams(B.cp((-.75, -.6, 1.2), (-.45, 1.6, 1.05), lens=26, w=.9, nofix=1, mv='pus
 # ================================================================= 1  "Mom has one rule. Never open it. Never even look."
 B = F.B(1, 'hhall', 'hhall')
 B.p(mom, -.25, -.4, (.5, -2.4, 1.5), 'shush', 'worried'); B.look(mom, (.5, -2.4, 1.4), 0, 1)
-B.cams(B.cp((.75, -2.3, 1.55), mom, lens=40, w=1.0, nofix=1, mv='drift'),
+B.cams(B.cp((.6, -2.0, 1.6), mom, lens=35, w=1.0, nofix=1, mv='drift', collide=False),
        B.cp((.05, .9, 1.52), (0, 1.95, 1.5), lens=40, w=1.1, nofix=1, mv='push', amt=.3))
 # ================================================================= 2  "Last night, I woke up at three-oh-six. The house was dead quiet."
 B = F.B(2, 'hroom', 'hroom')
 EX, EY = -.78, .7
 B.p(eli, EX, EY, (1.0, .7, 1.0), 'sit', 'worried', z=EZ); B.ex(eli, 'worried', .4); B.look(eli, (NX, NY, NZ + .05), .25, .55); B.look(eli, (1.0, .2, 1.2), .6, 1)
-B.cams(B.cp((.3, .95, 1.0), (NX, NY, NZ + .06), lens=40, w=1.0, nofix=1, mv='rack', rk=eli, fstop=2.8, collide=False),
+B.cams(B.cp((-.05, .85, 1.0), (NX, NY, NZ + .06), lens=40, w=1.0, nofix=1, mv='rack', rk=eli, fstop=2.8, collide=False),
        B.cp((1.35, -1.55, 1.75), (EX + .1, EY + .2, .9), lens=26, w=1.2, nofix=1, mv='creep', slide=.25, collide=False))
 # silence + "Then it knocked."
 B = F.B(3, 'hroom', 'hroom')
