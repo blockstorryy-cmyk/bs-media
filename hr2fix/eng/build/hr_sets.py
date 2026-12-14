@@ -17,6 +17,7 @@ PRE.update(hroom=_night, hhall=_night)
 import os
 ROOT = os.environ.get('BS_ASSETS', r'E:\BLOCK STORY\_assets')
 LOG = []
+MOVABLE_DOOR = False      # s307 sets True: the bedroom door is an animated prop there
 KEEP = []          # (abs x, y, radius): hero-prop spots no clutter may cover (clocks etc.)
 def _free(x, y): return all((x - kx) ** 2 + (y - ky) ** 2 > kr * kr for kx, ky, kr in KEEP)
 FACE = dict(s=0.0, n=pi, e=-pi / 2, w=pi / 2)          # which way the asset front looks: s = toward -y (stands on the +y wall), w = toward +x? see below
@@ -187,10 +188,10 @@ def hroom(F, c):
         b.box(sz, (o + lc[0], lc[1], lc[2]), trim, bev=.01, guard=False)
     for x in (DX0 - .04, DX1 + .04): b.box((.08, .05, 2.14), (o + x, YF + .02, 1.07), trim, bev=.006, guard=False)
     b.box((DX1 - DX0 + .16, .05, .08), (o + (DX0 + DX1) / 2, YF + .02, 2.14), trim, bev=.006, guard=False)
-    b.box((DX1 - DX0 - .02, .04, 2.08), (o + (DX0 + DX1) / 2, YF - .03, 1.04), tx['woodp'], bev=.006, guard=False)    # closed door leaf
+    if not MOVABLE_DOOR: b.box((DX1 - DX0 - .02, .04, 2.08), (o + (DX0 + DX1) / 2, YF - .03, 1.04), tx['woodp'], bev=.006, guard=False)    # closed door leaf
     for zz in (.55, 1.5):
-        b.box(((DX1 - DX0) * .7, .012, .7), (o + (DX0 + DX1) / 2, YF - .005, zz), tx['woodp'], bev=.012, guard=False)
-    b.ball(.03, (o + DX0 + .1, YF + .03, 1.0), tx['metal'], seg=12, rings=8)
+        if not MOVABLE_DOOR: b.box(((DX1 - DX0) * .7, .012, .7), (o + (DX0 + DX1) / 2, YF - .005, zz), tx['woodp'], bev=.012, guard=False)
+    if not MOVABLE_DOOR: b.ball(.03, (o + DX0 + .1, YF + .03, 1.0), tx['metal'], seg=12, rings=8)
     # window: frame, sill, glass, mullion, outside night (HDRI shows through), radiator under it
     wf = tx['woodp']
     for (sz, lc) in (((.12, WY1 - WY0 + .1, .06), (XR, (WY0 + WY1) / 2, WZ0 - .03)), ((.12, WY1 - WY0 + .1, .06), (XR, (WY0 + WY1) / 2, WZ1 + .03)),
@@ -306,8 +307,8 @@ def hroom(F, c):
         d.box((.008, .012, .012), (o + XL + .034, yy, zz + hh / 2 - .015), mat('hr_pin%d' % (k % 3), None, [(.8, .1, .1), (.1, .3, .8), (.9, .8, .1)][k % 3], .3), bev=.003, guard=False)
     for k, (yy, col) in enumerate(((-.4, '#a02a2a'), (-.15, '#2a4a8a'), (.1, '#e0a020'))):
         d.poly([(-.12, 0), (.12, 0), (0, -.32)], .004, mat('hr_pen%d' % k, 'cloth', hexc(col), .8), xf=None) if False else d.box((.004, .2, .28), (o + XL + .02, yy, 2.05), mat('hr_pen%d' % k, 'cloth', hexc(col), .8), rot=(.25 * (k - 1), 0, 0), bev=0, guard=False)
-    d.box((.3, .004, .4), (o + 1.0, YF + .005, 1.5), mat('hr_cal', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
-    d.box((.3, .02, .03), (o + 1.0, YF + .01, 1.72), tx['metal'], bev=.004, guard=False)
+    if not MOVABLE_DOOR: d.box((.3, .004, .4), (o + 1.0, YF + .005, 1.5), mat('hr_cal', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
+    if not MOVABLE_DOOR: d.box((.3, .02, .03), (o + 1.0, YF + .01, 1.72), tx['metal'], bev=.004, guard=False)
     d.obj(c)
     bpy.context.view_layer.update()
     # DENSE clutter pass: many distinct small library props on every free surface + floor edges

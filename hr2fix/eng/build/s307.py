@@ -1,0 +1,230 @@
+# "3:07" season 1 – shared stage: sets (hhall + hroom), cast, hero props, lights, camera presets.
+#   from s307 import *; F, ST = stage('h307a', day=False)
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lh import *
+import emo, city
+import viral.filmlook as FLK, viral.shots as SHS
+import assets as A, hr_sets as HS
+HS.MOVABLE_DOOR = True
+from hr_sets import PRE
+
+WX, WY = .6, 1.67            # wardrobe (bedroom back wall)
+NX, NY = -.3, 1.62           # nightstand clock
+EX, EY = -.78, .7            # Eli sitting on the bed edge
+HX, HY = -1.38, 1.0          # hall console (clock)
+DOOR_B = (.75, 1.65)         # bedroom door hole x-range (front wall y=-2)
+
+
+class St: pass
+
+
+def stage(key, day=False, hdri=None):
+    _day = (2.2, (1.0, .2, 2.4), (1, .95, .85), 1.0, (.7, .72, .76), 60, 300, .05, (.6, .7, .85), (.8, .8, .78), (.9, .9, .88), .5)
+    if day: PRE.update(hroom=_day, hhall=_day)
+    CN.enable(); FLK.enable(fog=0.0 if day else .012, world=.6 if day else .3, key=8 if day else 10, vend=14.0, vtile='2', vsamp=64)
+    VI.enable(mood={'hroom': 'horror', 'hhall': 'horror', '*': 'horror'}, target=2.4, maxlen=3.4); olr.frame_guard()
+    F = FFilm(key); F.build('hhall', 'hroom'); c = F.coll; S = St(); S.c = c; S.day = day
+    S.RM, S.HL = F.hroom, F.hhall; S.OR, S.OH = O['hroom'], O['hhall']
+    try: F.kf(F.sun.data, 'energy', [(0, 3.5 if day else 0)], const=True)
+    except Exception as e: print('sun', e)
+    A.hdri(bpy.context.scene, hdri or ('preller_drive' if day else 'dikhololo_night'), strength=1.0 if day else .35, rot=1.2)
+    L = F.T['lines']; S.L = L; S.S_ = lambda i: L[i]['start']; S.E_ = lambda i: L[i]['start'] + L[i]['dur']
+    # ---- cast
+    S.eli = F.add(anim.human('eli', c, hs='messy', hair='#2a1a12', top='#4a5a7a', kit='pj', bottom='#3a4560', bottex='cloth', skinc='#e6b48e', iris='#3a2a1a', scale=.8, shoe='#8a8f98'))
+    S.mom = F.add(anim.human('mom', c, hs='long', hair='#3a2418', top='#7a6a8a', kit='pj', bottom='#5a5068', bottex='cloth', skinc='#e8b896', iris='#3a5a4a', scale=.96, shoe='#5a5050'))
+    S.NZ = A.surface_z(S.OR + NX, NY, z0=1.2); S.HZ = A.surface_z(S.OH + HX, HY + .15, z0=1.4)
+    MZ = A.surface_z(S.OR - .95, .7, z0=1.2); S.EZ = max(.1, MZ - .40)
+    _props(F, S); _lights(F, S)
+    return F, S
+
+
+# ------------------------------------------------------------------ hero props
+def _clock(c, name, txt, red=True):
+    b = MB(name, 90); b.box((.22, .1, .1), (0, 0, .05), mat('clk', None, hexc('#18181b'), .32), bev=.02, guard=False)
+    b.box((.17, .01, .06), (0, -.051, .055), mat('clkscr', None, (.02, .0, .0), .15), bev=.004, guard=False); o = b.obj(c)
+    text(txt, (0, -.058, .055), (pi / 2, 0, 0), .048, mat('clkred', None, (1, .05, .03), .3, emit=(1, .05, .03), es=3.5), c, .003, parent=o); return o
+
+
+def _paper(c, name, lines, w=.21, h=.28, ink='#6a0a0a', size=.05, torn=False):
+    b = MB(name, 91); pap = mat('hr_note', None, hexc('#f3eee0'), .92)
+    if torn:
+        b.box((w * .52, .004, h), (-w * .25, 0, 0), pap, rot=(0, .05, 0), bev=0, guard=False); b.box((w * .5, .004, h), (w * .3, 0, .01), pap, rot=(0, -.08, 0), bev=0, guard=False)
+    else:
+        b.box((w, .004, h), (0, 0, 0), pap, rot=(0, .05, 0), bev=0, guard=False)
+        for sx in (-1, 1): b.box((.06, .006, .022), (sx * w * .38, -.002, h / 2 - .005), mat('tape', None, hexc('#e8e0c0'), .35, alpha=.7), rot=(0, sx * .5, 0), bev=0, guard=False)
+    o = b.obj(c); n = len(lines)
+    for k, s in enumerate(lines): text(s, (0, -.004, (n - 1) / 2 * size * 1.4 - k * size * 1.4), (pi / 2, 0, 0), size, mat('ink_' + ink, None, hexc(ink), .6), c, .0015, parent=o)
+    return o
+
+
+def _wardrobe(c, WD):
+    b = MB('ward', 92); dk = mat('wardin', None, (.004, .004, .005), .9)
+    for (sz, lc, m) in (((1.2, .04, 2.15), (0, .29, 1.075), WD), ((.05, .62, 2.15), (-.575, 0, 1.075), WD), ((.05, .62, 2.15), (.575, 0, 1.075), WD),
+                        ((1.2, .62, .05), (0, 0, .025), WD), ((1.2, .62, .05), (0, 0, 2.125), WD), ((1.1, .02, 2.0), (0, .26, 1.05), dk)):
+        b.box(sz, lc, m, bev=.008, guard=False)
+    _ft = (A.tex_id('fabric') or A.tex_id('denim') or [None])
+    for k in range(7):
+        col = [(.16, .16, .2), (.3, .14, .12), (.14, .22, .2), (.22, .18, .28), (.1, .1, .12), (.36, .3, .22), (.2, .24, .34)][k]
+        cm = A.pbr(_ft[k % len(_ft)], .4, col) if _ft[0] else mat('coat%d' % k, 'cloth', col)
+        b.box((.13 + .03 * (k % 2), .46, .8 + .12 * (k % 3)), (-.46 + k * .15, .04, 1.36 - .06 * (k % 3)), cm, rot=(0, .05 * (k % 2), .1 * (k - 3)), bev=.06, guard=False)
+        b.box((.16, .48, .1), (-.46 + k * .15, .04, 1.72), cm, bev=.05, guard=False)
+    b.cyl(.012, 1.1, (0, .05, 1.78), mat('hr_rail', 'metal', hexc('#888888'), .3, metal=.9), rot=(0, pi / 2, 0), seg=8)
+    b.box((1.28, .68, .08), (0, 0, 2.18), WD, bev=.02); b.box((.6, .03, 2.0), (.3, -.31, 1.06), WD, bev=.008, guard=False)
+    for zz in (.55, 1.45): b.box((.46, .035, .62), (.3, -.318, zz), WD, bev=.012, guard=False)
+    for k, (x, h) in enumerate(((-.4, .3), (-.1, .22), (.35, .26))): b.box((.25, .3, h), (x, 0, 2.22 + h / 2), mat('hr_boxw%d' % k, 'plaster', hexc(['#b8a07a', '#9a8a6a', '#c0b090'][k]), .8), rot=(0, 0, .08 * k), bev=.01)
+    return b.obj(c)
+
+
+def _leaf(c, WD):
+    b = MB('leaf', 93); b.box((.58, .03, 2.0), (.29, 0, 1.0), WD, bev=.008, guard=False)
+    for zz in (.55, 1.45): b.box((.46, .035, .62), (.29, -.006, zz - .06), WD, bev=.012, guard=False)
+    b.ball(.016, (.52, -.03, 1.1), mat('hr_iron', None, hexc('#2a2622'), .4, metal=.8), seg=12, rings=8); return b.obj(c)
+
+
+def _eyes(c, col=(1, .9, .6)):
+    b = MB('eyes', 94); g = mat('eyeglow', None, (.9, .85, .6), .3, emit=col, es=12)
+    for sx in (-1, 1): b.ball(.015, (sx * .06, 0, 0), g, seg=10, rings=6)
+    return b.obj(c)
+
+
+def _bdoor(c, WD):
+    """bedroom door leaf, origin = hinge (x = DOOR_B[0]); opens into the room with +rz"""
+    w = DOOR_B[1] - DOOR_B[0] - .02; b = MB('bdoor', 95)
+    b.box((w, .045, 2.06), (w / 2, 0, 1.05), WD, bev=.006, guard=False)
+    for zz in (.55, 1.5): b.box((w * .7, .012, .7), (w / 2, .028, zz), WD, bev=.012, guard=False)
+    b.ball(.03, (w - .1, .05, 1.0), mat('hr_brass3', 'metal', hexc('#b8944a'), .3, metal=.95), seg=12, rings=8); return b.obj(c)
+
+
+def _calendar(c, marks=6):
+    b = MB('calendar', 96); b.box((.34, .004, .46), (0, 0, 0), mat('hr_calp', None, hexc('#f4f0e6'), .85), bev=0, guard=False)
+    b.box((.34, .006, .1), (0, -.002, .18), mat('hr_calh', None, hexc('#7a1a1a'), .6), bev=0, guard=False)
+    grid = mat('hr_calg', None, hexc('#b8b0a0'), .7)
+    for k in range(6): b.box((.3, .006, .003), (0, -.003, .1 - k * .055), grid, bev=0, guard=False)
+    for k in range(8): b.box((.003, .006, .28), (-.15 + k * .043, -.003, -.04), grid, bev=0, guard=False)
+    o = b.obj(c); text('DECEMBER', (0, -.006, .17), (pi / 2, 0, 0), .03, mat('hr_calt', None, (1, 1, 1), .5), c, .001, parent=o)
+    for k in range(marks): text('X', (-.128 + (k % 7) * .043, -.006, .045 - (k // 7) * .055), (pi / 2, 0, 0), .04, mat('hr_calx', None, (.75, .05, .05), .5), c, .001, parent=o)
+    return o
+
+
+def _flashlight(c):
+    b = MB('flash', 97); b.cyl(.018, .16, (0, 0, 0), mat('hr_flb', None, hexc('#1a1a1a'), .4), rot=(pi / 2, 0, 0), seg=12)
+    b.cyl(.026, .04, (0, -.095, 0), mat('hr_flh', None, hexc('#2a2a2a'), .3, metal=.6), rot=(pi / 2, 0, 0), seg=14)
+    b.cyl(.022, .004, (0, -.117, 0), mat('hr_fll', None, (1, 1, .9), .2, emit=(1, .95, .8), es=8), rot=(pi / 2, 0, 0), seg=14)
+    o = b.obj(c); sp = city.spot(c, (0, 0, 0), (0, -1, 0), 0, (1, .92, .78), ang=.5, r=.02); sp.parent = o; sp.location = (0, -.12, 0)
+    sp.rotation_euler = (pi / 2, 0, 0); return o, sp
+
+
+def _props(F, S):
+    c = S.c; _wt = (A.tex_id('fine', 'wood') or A.tex_id('wood') or [None])[0]
+    WD = A.pbr(_wt, 1.0, (.78, .64, .52)) if _wt else mat('wardw', 'wood', hexc('#5a4030'), .55)
+    S.ck = {t: F.prop(_clock(c, 'clk' + t.replace(':', ''), t)) for t in ('3:05', '3:06', '3:07', '3:08')}
+    S.ckh = F.prop(_clock(c, 'clkh', '3:07'))
+    S.note = F.prop(_paper(c, 'note', ('NEVER', 'OPEN', 'THE DOOR')))
+    S.note2 = F.prop(_paper(c, 'note2', ("DON'T", 'TRUST MY', 'VOICE', 'TONIGHT'), .2, .26, '#1a1a40', .036))
+    S.torn = F.prop(_paper(c, 'torn', ('IT KNOCKS FOR', '7 NIGHTS.', 'ON THE 7TH IT', "DOESN'T NEED", 'YOU TO OPEN'), .24, .3, '#1a1a1a', .03, torn=True))
+    S.ward = F.prop(_wardrobe(c, WD)); S.leaf = F.prop(_leaf(c, WD)); S.eyes = F.prop(_eyes(c))
+    S.bdoor = _bdoor(c, WD); S.bdoor.location = (S.OR + DOOR_B[0] + .01, -2.03, .02)
+    S.cal = F.prop(_calendar(c, 6)); fo, sp = _flashlight(c); S.flash = F.prop(fo); S.flashlight = sp
+    S.shadow = F.prop(MB('shadow_occ', 98).box((.5, .25, 1.7), (0, 0, .85), mat('hr_occ', None, (0, 0, 0), 1), bev=.05, guard=False).obj(c) if False else _occ(c))
+    for p in list(S.ck.values()) + [S.ckh, S.note, S.note2, S.torn, S.ward, S.leaf, S.eyes, S.cal, S.flash, S.shadow]: p.at(0, (0, 0, -300))
+    OR, OH = S.OR, S.OH
+    S.ward.at(0, (OR + WX, WY, 0)); S.ward.on(0, 999)
+    S.leaf.at(0, (OR + WX - .6, WY - .31, .06)); S.leaf.on(0, 999)
+    S.ckh.at(0, (OH + HX, HY + .15, S.HZ + .002), (0, 0, pi / 2 + .25)); S.ckh.on(0, 999)
+    S.cal.at(0, (OR + .3, -1.993, 1.5), (0, 0, pi)); S.cal.on(0, 999)
+    S.LEAF_A = []          # (t, angle) keys for the wardrobe leaf; knock rattles added via S.KN
+    S.KN = []
+
+
+def _occ(c):
+    b = MB('shadow_occ', 98); b.box((.45, .25, 1.75), (0, 0, .95), mat('hr_occ', None, (0, 0, 0), 1), bev=.08, guard=False); o = b.obj(c)
+    o.visible_camera = False; return o
+
+
+def clock_show(F, S, seq):
+    """seq = [(t0, '3:06'), (t1, '3:07'), ...] on the nightstand"""
+    for k, (t, s) in enumerate(seq):
+        t1 = seq[k + 1][0] if k + 1 < len(seq) else 999
+        p = S.ck[s]; p.at(0, (S.OR + NX, NY, S.NZ + .002), (0, 0, .6)); p.on(t, t1)
+
+
+def leaf_anim(F, S):
+    """S.LEAF_A = [(t, angle)] smooth (smootherstep between keys) + S.KN knock rattles"""
+    keys = sorted(S.LEAF_A) or [(0, 0.0)]
+    def ang(t):
+        if t <= keys[0][0]: return keys[0][1]
+        for (t0, a0), (t1, a1) in zip(keys, keys[1:]):
+            if t0 <= t <= t1: u = (t - t0) / max(1e-3, t1 - t0); u = u * u * u * (u * (u * 6 - 15) + 10); return a0 + (a1 - a0) * u
+        return keys[-1][1]
+    def fn(t, st):
+        a = ang(t)
+        for k in S.KN:
+            if 0 <= t - k < .25: a += .012 * math.sin((t - k) * 90) * math.exp(-(t - k) * 14)
+        return (Vector((S.OR + WX - .6, WY - .31, .06)), Euler((0, 0, a)).to_quaternion(), 1.0)
+    S.leaf.fn(0, fn)
+
+
+def bdoor_keys(F, S, keys):
+    F.kf(S.bdoor, 'rotation_euler', [(t, a) for t, a in keys], idx=2)
+
+
+# ------------------------------------------------------------------ lights
+def _lights(F, S):
+    RM, HL = S.RM, S.HL; c = S.c
+    S.red = city.point(c, (S.OR + NX, NY - .25, S.NZ + .1), 0, (1, .08, .05), .04, False); S.red.data['fog'] = 1
+    S.redh = city.point(c, (S.OH + HX + .2, HY + .15, S.HZ + .1), 0, (1, .08, .05), .04, False)
+
+
+def mode(F, S, t, where, how='night'):
+    """light rig for a time range start: where = 'room' | 'hall'; how = 'night' | 'day' | 'flash' | 'lamp'"""
+    RM, HL = S.RM, S.HL; room = where == 'room'
+    D = dict(night=dict(moon=4200, fill=14, under=8, fairy=6, nl=4, red=9, hmoon=160, hfill=14, hlamp=0, hnight=3, redh=18),
+             lamp=dict(moon=4200, fill=14, under=8, fairy=6, nl=4, red=9, hmoon=160, hfill=14, hlamp=40, hnight=3, redh=18),
+             day=dict(moon=9000, fill=60, under=0, fairy=0, nl=0, red=4, hmoon=600, hfill=80, hlamp=0, hnight=0, redh=6),
+             flash=dict(moon=2600, fill=8, under=6, fairy=4, nl=3, red=9, hmoon=160, hfill=14, hlamp=0, hnight=3, redh=18))[how]
+    if S.day and how == 'day':
+        F.kf(RM.moon.data, 'color', [(t, v) for v in [(1, .93, .8)]], const=True) if False else None
+    for ob, k in ((RM.moon, 'moon'), (RM.fill, 'fill'), (RM.under, 'under'), (RM.fairy, 'fairy'), (RM.night, 'nl'), (S.red, 'red'),
+                  (HL.moon, 'hmoon'), (HL.fill, 'hfill'), (HL.lamp, 'hlamp'), (HL.night, 'hnight'), (S.redh, 'redh')):
+        if (k.startswith('h') or k == 'redh') == room: continue
+        F.kf(ob.data, 'energy', [(t, D[k])], const=True)
+
+
+def day_colors(S):
+    S.RM.moon.data.color = (1, .93, .8); S.HL.moon.data.color = (1, .95, .85); S.RM.fill.data.color = (1, .96, .9); S.HL.fill.data.color = (1, .96, .9)
+
+
+# ------------------------------------------------------------------ camera presets (relative x, absolute y/z)
+def CAM(B, S, name, **k):
+    eli, mom = S.eli, S.mom; P = dict(
+        room_wide=((1.35, -1.55, 1.75), (-.3, 1.0, .9), dict(lens=24, mv='creep', slide=.25)),
+        to_ward=((1.3, -1.55, 1.6), (.05, 1.2, 1.05), dict(lens=26, mv='push', amt=.2)),
+        eli_ms=((.6, -.45, 1.3), eli, dict(lens=35, mv='push', amt=.15)),
+        eli_cu=((.0, .35, 1.02), eli, dict(lens=50, mv='drift')),
+        clock=((-.05, .85, 1.0), (NX, NY, S.NZ + .06), dict(lens=45, mv='push', amt=.12, fstop=2.8)),
+        ward_cu=((WX + .55, WY - 1.65, 1.5), (WX - .14, WY - .26, 1.55), dict(lens=35, mv='push', amt=.3)),
+        ward_note=((WX - .15, WY - 1.05, 1.42), (WX - .3, WY - .33, 1.32), dict(lens=40, mv='push', amt=.15)),
+        door_room=((-.3, .25, 1.25), (1.2, -2.0, 1.05), dict(lens=30, mv='push', amt=.15)),
+        door_gap=((1.05, -1.15, .3), (1.2, -1.98, .06), dict(lens=32, mv='push', amt=.12)),
+        ots_door=((-1.05, 1.1, 1.18), (1.2, -2.0, 1.15), dict(lens=28, mv='drift')),
+        calendar=((.3, -1.15, 1.45), (.3, -1.99, 1.47), dict(lens=40, mv='push', amt=.15)),
+        hall_wide=((.1, -3.0, 1.5), (0, 2.0, 1.2), dict(lens=30, mv='push', amt=.3)),
+        door_note=((.05, .9, 1.52), (0, 1.95, 1.5), dict(lens=40, mv='push', amt=.3)),
+        chain=((.5, 1.25, 1.48), (.3, 1.97, 1.42), dict(lens=50, mv='push', amt=.15, fstop=2.8)),
+        clockh=((-.8, .35, 1.25), (HX, HY + .15, S.HZ + .06), dict(lens=45, mv='push', amt=.12, fstop=2.8)),
+        mom_ms=((.9, -.25, 1.58), mom, dict(lens=40, mv='drift')),
+        mom_back=((.35, -2.4, 1.5), mom, dict(lens=35, mv='push', amt=.2)),
+        hall_eli=((-.7, .3, 1.35), eli, dict(lens=35, mv='drift')),
+        trash=((.75, -1.15, .95), (1.25, -1.75, .3), dict(lens=40, mv='push', amt=.15)),
+        torn=((1.0, -1.3, .8), (1.0, -1.62, .02), dict(lens=40, mv='push', amt=.12)),
+        ots_mom=((.75, -2.1, 1.35), mom, dict(lens=40, mv='drift')),
+        mom_room=((-.2, .0, 1.5), mom, dict(lens=45, mv='push', amt=.12)),
+    )[name]
+    pos, tg, kw = P; kw = dict(kw); kw.update(k); kw.setdefault('w', 1.0); kw.setdefault('collide', False)
+    home = 'hall' if name in HALL else 'room'; dx = O['hroom' if home == 'room' else 'hhall'] - B.o
+    pos = (pos[0] + dx, pos[1], pos[2])
+    if isinstance(tg, tuple) and not isinstance(tg[0], Rig): tg = (tg[0] + dx, tg[1], tg[2])
+    return B.cp(pos, tg, nofix=1, **kw)
+
+
+HALL = ('hall_wide', 'door_note', 'chain', 'clockh', 'mom_ms', 'mom_back', 'hall_eli', 'trash', 'torn', 'ots_mom')
