@@ -5,9 +5,9 @@
 import bpy, os, sys
 mode = (sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'full')
 sc = bpy.context.scene; r = sc.render; here = os.path.dirname(bpy.data.filepath)
-full = mode in ('full', 'full1080')
-out = os.path.join(here, 'frames' if full else 'preview'); os.makedirs(out, exist_ok=True)
-r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else (720, 1280, 100))
+full = mode in ('full', 'full1080', 'land1080')
+out = os.path.join(here, 'frames_land' if mode == 'land1080' else ('frames' if full else 'preview')); os.makedirs(out, exist_ok=True)
+r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
 sc.eevee.taa_render_samples = 12 if full else 8
 r.use_persistent_data = True
 try: bpy.context.preferences.system.gl_texture_limit = 'CLAMP_1024'      # 600 library props overflow 8 GB VRAM at 2k -> paging = 5-7 s/frame
