@@ -180,7 +180,7 @@ def mode(F, S, t, where, how='night'):
     RM, HL = S.RM, S.HL; room = where == 'room'
     D = dict(night=dict(moon=4200, fill=14, under=8, fairy=6, nl=4, red=9, hmoon=160, hfill=14, hlamp=0, hnight=3, redh=18),
              lamp=dict(moon=4200, fill=14, under=8, fairy=6, nl=4, red=9, hmoon=160, hfill=14, hlamp=40, hnight=3, redh=18),
-             day=dict(moon=9000, fill=60, under=0, fairy=0, nl=0, red=4, hmoon=600, hfill=80, hlamp=0, hnight=0, redh=6),
+             day=dict(moon=9000, fill=60, under=0, fairy=0, nl=0, red=4, hmoon=1500, hfill=250, hlamp=0, hnight=0, redh=6),
              flash=dict(moon=2600, fill=8, under=6, fairy=4, nl=3, red=9, hmoon=160, hfill=14, hlamp=0, hnight=3, redh=18))[how]
     if S.day and how == 'day':
         F.kf(RM.moon.data, 'color', [(t, v) for v in [(1, .93, .8)]], const=True) if False else None
@@ -200,7 +200,9 @@ def CAM(B, S, name, **k):
         room_wide=((1.35, -1.55, 1.75), (-.3, 1.0, .9), dict(lens=24, mv='creep', slide=.25)),
         to_ward=((1.3, -1.55, 1.6), (.05, 1.2, 1.05), dict(lens=26, mv='push', amt=.2)),
         eli_ms=((.6, -.45, 1.3), eli, dict(lens=35, mv='push', amt=.15)),
-        eli_cu=((.0, .35, 1.02), eli, dict(lens=50, mv='drift')),
+        eli_cu=((.3, -.2, 1.15), eli, dict(lens=45, mv='push', amt=.08)),
+        cold=((WX + .4, WY - 1.15, 1.5), (WX - .05, WY - .2, 1.5), dict(lens=40, mv='push', amt=.12)),
+        room_wide2=((.15, -1.25, 1.7), (-.6, 1.0, .9), dict(lens=24, mv='push', amt=.1)),
         clock=((-.05, .85, 1.0), (NX, NY, S.NZ + .06), dict(lens=45, mv='push', amt=.12, fstop=2.8)),
         ward_cu=((WX + .55, WY - 1.65, 1.5), (WX - .14, WY - .26, 1.55), dict(lens=35, mv='push', amt=.3)),
         ward_note=((WX - .15, WY - 1.05, 1.42), (WX - .3, WY - .33, 1.32), dict(lens=40, mv='push', amt=.15)),
@@ -210,9 +212,10 @@ def CAM(B, S, name, **k):
         calendar=((.3, -1.15, 1.45), (.3, -1.99, 1.47), dict(lens=40, mv='push', amt=.15)),
         hall_wide=((.1, -3.0, 1.5), (0, 2.0, 1.2), dict(lens=30, mv='push', amt=.3)),
         door_note=((.05, .9, 1.52), (0, 1.95, 1.5), dict(lens=40, mv='push', amt=.3)),
+        door_far=((.1, -.6, 1.55), (0, 1.95, 1.35), dict(lens=30, mv='push', amt=.2)),
         chain=((.5, 1.25, 1.48), (.3, 1.97, 1.42), dict(lens=50, mv='push', amt=.15, fstop=2.8)),
         clockh=((-.8, .35, 1.25), (HX, HY + .15, S.HZ + .06), dict(lens=45, mv='push', amt=.12, fstop=2.8)),
-        mom_ms=((.9, -.25, 1.58), mom, dict(lens=40, mv='drift')),
+        mom_ms=((.7, -.6, 1.6), mom, dict(lens=40, mv='drift')),
         mom_back=((.35, -2.4, 1.5), mom, dict(lens=35, mv='push', amt=.2)),
         hall_eli=((-.7, .3, 1.35), eli, dict(lens=35, mv='drift')),
         trash=((.75, -1.15, .95), (1.25, -1.75, .3), dict(lens=40, mv='push', amt=.15)),
@@ -227,4 +230,4 @@ def CAM(B, S, name, **k):
     return B.cp(pos, tg, nofix=1, **kw)
 
 
-HALL = ('hall_wide', 'door_note', 'chain', 'clockh', 'mom_ms', 'mom_back', 'hall_eli', 'trash', 'torn', 'ots_mom')
+HALL = ('hall_wide', 'door_note', 'door_far', 'chain', 'clockh', 'mom_ms', 'mom_back', 'hall_eli', 'trash', 'torn', 'ots_mom')

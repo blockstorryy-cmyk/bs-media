@@ -10,6 +10,8 @@ out = os.path.join(here, 'frames' if full else 'preview'); os.makedirs(out, exis
 r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else (720, 1280, 100))
 sc.eevee.taa_render_samples = 12 if full else 8
 r.use_persistent_data = True
+try: bpy.context.preferences.system.gl_texture_limit = 'CLAMP_1024'      # 600 library props overflow 8 GB VRAM at 2k -> paging = 5-7 s/frame
+except Exception as e: print('texlimit', e)
 r.use_overwrite = False; r.use_placeholder = True              # resumable: existing frames are skipped
 r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '8'; r.image_settings.compression = 15
 r.filepath = os.path.join(out, ('f_' if full else 'p_') + '####')
