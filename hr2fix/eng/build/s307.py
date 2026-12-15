@@ -18,7 +18,7 @@ DOOR_B = (.75, 1.65)         # bedroom door hole x-range (front wall y=-2)
 class St: pass
 
 
-def stage(key, day=False, hdri=None):
+def stage(key, day=False, hdri=None, eli_kw=None, mom_kw=None):
     _day = (2.2, (1.0, .2, 2.4), (1, .95, .85), 1.0, (.7, .72, .76), 60, 300, .05, (.6, .7, .85), (.8, .8, .78), (.9, .9, .88), .5)
     if day: PRE.update(hroom=_day, hhall=_day)
     CN.enable(); FLK.enable(fog=0.0 if day else .012, world=.6 if day else .3, key=8 if day else 10, vend=14.0, vtile='2', vsamp=64)
@@ -30,8 +30,10 @@ def stage(key, day=False, hdri=None):
     A.hdri(bpy.context.scene, hdri or ('preller_drive' if day else 'dikhololo_night'), strength=1.0 if day else .35, rot=1.2)
     L = F.T['lines']; S.L = L; S.S_ = lambda i: L[i]['start']; S.E_ = lambda i: L[i]['start'] + L[i]['dur']
     # ---- cast
-    S.eli = F.add(anim.human('eli', c, hs='messy', hair='#2a1a12', top='#4a5a7a', kit='pj', bottom='#3a4560', bottex='cloth', skinc='#e6b48e', iris='#3a2a1a', scale=.8, shoe='#8a8f98'))
-    S.mom = F.add(anim.human('mom', c, hs='long', hair='#3a2418', top='#7a6a8a', kit='pj', bottom='#5a5068', bottex='cloth', skinc='#e8b896', iris='#3a5a4a', scale=.96, shoe='#5a5050'))
+    ek = dict(hs='messy', hair='#2a1a12', top='#4a5a7a', kit='pj', bottom='#3a4560', bottex='cloth', skinc='#e6b48e', iris='#3a2a1a', scale=.8, shoe='#8a8f98'); ek.update(eli_kw or {})
+    mk = dict(hs='long', hair='#3a2418', top='#7a6a8a', kit='pj', bottom='#5a5068', bottex='cloth', skinc='#e8b896', iris='#3a5a4a', scale=.96, shoe='#5a5050'); mk.update(mom_kw or {})
+    S.eli = F.add(anim.human(ek.pop('name', 'eli'), c, **ek))
+    S.mom = F.add(anim.human(mk.pop('name', 'mom'), c, **mk))
     S.NZ = A.surface_z(S.OR + NX, NY, z0=1.2); S.HZ = A.surface_z(S.OH + HX, HY + .15, z0=1.4)
     MZ = A.surface_z(S.OR - .95, .7, z0=1.2); S.EZ = max(.1, MZ - .40)
     _props(F, S); _lights(F, S)
@@ -234,6 +236,7 @@ HALL = ('hall_wide', 'door_note', 'door_far', 'chain', 'clockh', 'mom_ms', 'mom_
 
 
 # ================================================================== SEASON 2 extras
+FD_BIG = False               # big glass pane in the front door (see who is outside)
 FD_HINGE = (-.5, 2.0)        # hall front door hinge (relative x, y); leaf spans x -.5 .. +.5, opens inward (negative rz)
 
 
@@ -241,15 +244,21 @@ def _front_door(c):
     _w = (A.tex_id('fine', 'wood') or A.tex_id('wood') or [None])[0]
     dw = A.pbr(_w, 1.6, (.62, .48, .38), 1.1, normal=False) if _w else mat('fdw', 'wood', hexc('#4a3020'))
     W_ = .98; b = MB('fdoor', 99)
-    b.box((W_, .09, 2.12), (W_ / 2, .03, 1.06), dw, bev=.008, guard=False)
-    for (px, pz, ph) in ((-.2, .45, .65), (.2, .45, .65), (-.2, 1.2, .6), (.2, 1.2, .6)): b.box((.3, .02, ph), (W_ / 2 + px, -.025, pz), dw, bev=.02, guard=False)
-    for zz in (1.66, 1.98): b.box((.74, .03, .03), (W_ / 2, -.03, zz), dw, bev=.006, guard=False)
+    if FD_BIG:                                                   # slab with a 0.7 x 0.8 m opening for the glass
+        b.box((W_, .09, 1.05), (W_ / 2, .03, .525), dw, bev=.008, guard=False); b.box((W_, .09, .27), (W_ / 2, .03, 1.985), dw, bev=.008, guard=False)
+        for xx in (.07, W_ - .07): b.box((.14, .09, .8), (xx, .03, 1.45), dw, bev=.006, guard=False)
+    else: b.box((W_, .09, 2.12), (W_ / 2, .03, 1.06), dw, bev=.008, guard=False)
+    for (px, pz, ph) in (((-.2, .45, .65), (.2, .45, .65)) if FD_BIG else ((-.2, .45, .65), (.2, .45, .65), (-.2, 1.2, .6), (.2, 1.2, .6))): b.box((.3, .02, ph), (W_ / 2 + px, -.025, pz), dw, bev=.02, guard=False)
+    for zz in ((1.04, 1.86) if FD_BIG else (1.66, 1.98)): b.box((.74, .03, .03), (W_ / 2, -.03, zz), dw, bev=.006, guard=False)
+    if FD_BIG:
+        for xx in (-.37, .37): b.box((.03, .03, .85), (W_ / 2 + xx, -.03, 1.45), dw, bev=.006, guard=False)
+        b.box((.02, .03, .82), (W_ / 2, -.032, 1.45), dw, bev=.004, guard=False); b.box((.72, .03, .02), (W_ / 2, -.032, 1.45), dw, bev=.004, guard=False)
     brass = mat('hr_brass', 'metal', hexc('#b8944a'), .3, metal=.95)
     b.ball(.032, (W_ / 2 + .38, -.08, 1.0), brass, seg=14, rings=10); b.box((.05, .02, .16), (W_ / 2 + .38, -.035, 1.0), brass, bev=.008, guard=False)
     b.cyl(.022, .03, (W_ / 2 + .38, -.04, 1.22), brass, rot=(pi / 2, 0, 0), seg=12); b.cyl(.012, .02, (W_ / 2, -.03, 1.55), brass, rot=(pi / 2, 0, 0), seg=10)
     for k in range(9): b.ball(.008, (W_ / 2 + .22 + k * .016, -.05, 1.42 - .04 * math.sin(k / 8 * pi)), brass, seg=6, rings=4)
     o = b.obj(c)
-    g = MB('fdoor_glass', 100); g.box((.7, .015, .32), (W_ / 2, -.02, 1.82), HS.glassm(), bev=0, guard=False); go = g.obj(c); go.visible_shadow = False; go.parent = o
+    g = MB('fdoor_glass', 100); g.box((.7, .015, .8), (W_ / 2, -.02, 1.45), HS.glassm(), bev=0, guard=False) if FD_BIG else g.box((.7, .015, .32), (W_ / 2, -.02, 1.82), HS.glassm(), bev=0, guard=False); go = g.obj(c); go.visible_shadow = False; go.parent = o
     return o
 
 
