@@ -58,13 +58,34 @@ def switch():
     return b.obj(c)
 
 
-def mphone(name, lines):
-    b = MB(name, 125); b.box((.072, .15, .008), (0, 0, 0), mat('bs_mph', None, hexc('#d8c8e0'), .3), bev=.008, guard=False)
-    b.box((.064, .138, .001), (0, 0, .0043), mat('bs_mphs', None, (.9, .92, .95), .1, emit=(.85, .88, .95), es=.8), bev=0, guard=False); o = b.obj(c)
-    bub = mat('bs_bub', None, hexc('#3a7ae8'), .3, emit=(.25, .5, 1), es=.6); t = mat('bs_mt', None, (0, 0, 0), .5); tw = mat('bs_mtw', None, (1, 1, 1), .4, emit=(1, 1, 1), es=.8)
-    text(lines[0], (0, .058, .0052), (0, 0, 0), .007, t, c, .0004, parent=o)
-    bb = MB(name + 'b', 126); bb.box((.056, .04, .0008), (-.002, .015, .0048), bub, bev=.004, guard=False); bo = bb.obj(c); bo.parent = o
-    for k, s_ in enumerate(lines[1:]): text(s_, (-.002, .024 - k * .012, .0056), (0, 0, 0), .0075, tw, c, .0003, parent=o)
+def mphone(name, lines, clock='11:40'):
+    """a real-looking phone: graphite frame, glass, status bar, contact header, grey message bubbles, input field; the screen glows"""
+    fr = mat('bs_mph', None, hexc('#2b2c31'), .25, metal=.7); gl = mat('bs_mphg', None, hexc('#050507'), .05)
+    b = MB(name, 125); b.box((.074, .152, .0085), (0, 0, 0), fr, bev=.009, guard=False); b.box((.0705, .1485, .001), (0, 0, .0041), gl, bev=.008, guard=False)
+    for k in range(3): b.box((.0012, .012 if k else .02, .003), (-.0375, .03 - k * .02, 0), fr, bev=0, guard=False)   # side buttons
+    o = b.obj(c)
+    bg = mat('bs_mphbg', None, (0, 0, 0), .2, emit=(.035, .035, .05), es=1.0); hdr = mat('bs_mphh', None, (0, 0, 0), .2, emit=(.11, .11, .13), es=1.0)
+    bubm = mat('bs_bub', None, (0, 0, 0), .3, emit=(.23, .23, .26), es=1.6); av = mat('bs_mpha', None, (0, 0, 0), .3, emit=(.75, .32, .42), es=1.2)
+    blk = mat('bs_mphk', None, (0, 0, 0), .4); tw = mat('bs_mtw', None, (1, 1, 1), .4, emit=(1, 1, 1), es=2.4); tg = mat('bs_mtg', None, (0, 0, 0), .4, emit=(.55, .55, .6), es=1.4)
+    u = MB(name + 'ui', 126)
+    u.box((.066, .142, .0006), (0, 0, .0047), bg, bev=.007, guard=False)
+    u.box((.066, .03, .0004), (0, .056, .0051), hdr, bev=.004, guard=False)                       # header
+    u.box((.019, .0055, .0005), (0, .0675, .0056), blk, bev=.0027, guard=False)                    # island
+    u.box((.012, .012, .0005), (0, .055, .0056), av, bev=.0058, guard=False)                       # avatar
+    for k in range(4): u.box((.0012, .0014 + k * .0008, .0004), (.016 + k * .0018, .0665 + k * .0004, .0057), mat('bs_mtw', None, (1, 1, 1), .4, emit=(1, 1, 1), es=2.4), bev=0, guard=False)   # signal
+    u.box((.0065, .0032, .0004), (.0255, .0675, .0057), tw, bev=.0008, guard=False)                # battery
+    y = .033
+    for s_ in lines[1:]:
+        w = min(.058, .009 + .00372 * len(s_)); u.box((w, .0095, .0004), (-.029 + w / 2, y, .0053), bubm, bev=.0035, guard=False); y -= .0125
+    u.box((.05, .0085, .0004), (-.004, -.063, .0053), hdr, bev=.004, guard=False)                 # input field
+    u.box((.0085, .0085, .0004), (.026, -.063, .0053), mat('bs_mphs', None, (0, 0, 0), .3, emit=(.2, .5, 1), es=1.6), bev=.0042, guard=False)   # send
+    uo = u.obj(c); uo.parent = o
+    text(clock, (-.022, .0672, .006), (0, 0, 0), .0042, tw, c, .0002, parent=o)
+    text(lines[0][:1], (0, .0538, .006), (0, 0, 0), .006, tw, c, .0002, parent=o)
+    text(lines[0], (0, .0445, .006), (0, 0, 0), .0042, tw, c, .0002, parent=o)
+    y = .033
+    for s_ in lines[1:]: text(s_, (-.029 + min(.058, .009 + .00372 * len(s_)) / 2, y - .0012, .0058), (0, 0, 0), .0052, tw, c, .0002, parent=o); y -= .0125
+    text('Text Message', (-.012, -.0642, .0058), (0, 0, 0), .0036, tg, c, .0002, parent=o)
     p = F.prop(o); p.at(0, (0, 0, -300)); return p
 
 
@@ -95,10 +116,10 @@ def drape_shadow(t_on, t_sil0, t_sil1):
         m = o.material_slots[0].material.copy(); o.material_slots[0].material = m; nt = m.node_tree
         out = next((x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL'), None); src = out.inputs['Surface'].links[0].from_socket if out and out.inputs['Surface'].links else None
         if not src: continue
-        tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs['Color'].default_value = (.55, .6, .75, 1)
+        tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs['Color'].default_value = (.32, .36, .5, 1)
         mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .6
         nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
-    g = MB('bs_wglow', 127); g.box((.004, 1.3, 1.3), (OR + 1.83, -.1, 1.55), mat('bs_wglow', None, (.5, .6, 1), .5, emit=(.5, .62, 1), es=7), bev=0, guard=False); gp = F.prop(g.obj(c)); gp.on(t_on, 999)
+    g = MB('bs_wglow', 127); g.box((.004, 1.3, 1.3), (OR + 1.83, -.1, 1.55), mat('bs_wglow', None, (.5, .6, 1), .5, emit=(.5, .62, 1), es=2.2), bev=0, guard=False); gp = F.prop(g.obj(c)); gp.on(t_on, 999)
     k = mat('bs_sil', None, (0, 0, 0), 1); sb = MB('bs_sil', 128); X0 = OR + 1.815
     sb.box((.004, .15, .78), (X0, -.12, 1.42), k, bev=0, guard=False); sb.box((.004, .14, .19), (X0, -.12, 1.95), k, bev=.03, guard=False)
     sb.box((.004, .34, .07), (X0, -.12, 1.8), k, bev=0, guard=False)
@@ -345,7 +366,7 @@ def CAM2(B, S, name, **k):
         hall_a=(face_cam(AP, AF, 1, 1.45, 1.5, BOX), S.maya, dict(lens=28, mv='push', amt=.08)),
         a34=(face_cam(AP, AF, 1, 1.3, 1.45, BOX), S.maya, dict(lens=28, mv='push', amt=.08)),
         acu=(face_cam(AP, AF, -1, 1.1, 1.5, BOX), S.maya, dict(lens=29, mv='push', amt=.08)),
-        phone_m=((AP[0] + _fd(AP, AF)[0] * .52, AP[1] + _fd(AP, AF)[1] * .52, 1.5), (AP[0] + _fd(AP, AF)[0] * .3, AP[1] + _fd(AP, AF)[1] * .3, 1.1), dict(lens=40, mv='push', amt=.1, fstop=2.8)),
+        phone_m=((AP[0] + _fd(AP, AF)[0] * (.3 + .6 * .26), AP[1] + _fd(AP, AF)[1] * (.3 + .6 * .26), 1.1 + .8 * .26), (AP[0] + _fd(AP, AF)[0] * .3, AP[1] + _fd(AP, AF)[1] * .3, 1.1), dict(lens=50, mv='push', amt=.08, fstop=4.0)),   # straight down the screen normal: the whole phone UI fills the frame
         hale_v=(face_cam((.25, 1.05), (.3, -.6), 1, 1.3, 1.55, HALL_SAFE), S.mom, dict(lens=29, mv='push', amt=.08)),
         dad_v=((.95, -.95, 1.75), (.35, 1.0, 1.3), dict(lens=24, mv='push', amt=.08)),
         hands=((1.0, -.05, 1.45), (.27, .25, 1.2), dict(lens=34, mv='push', amt=.1, fstop=2.8)),
@@ -368,7 +389,7 @@ def CAM2(B, S, name, **k):
         two=((.4, .05, 1.35), (-.55, .92, 1.0), dict(lens=26, mv='push', amt=.08)),
         two_cu=((.25, .15, 1.25), (-.58, .9, .95), dict(lens=30, mv='push', amt=.08)),
         clk_cu=((NX + .45, NY - .5, NZ + .45), (NX, NY, NZ + .06), dict(lens=45, mv='push', amt=.12, fstop=2.8)),
-        other_low=((-.2, -.6, .35), S.other, dict(lens=24, mv='push', amt=.08)),
+        other_low=((-.55, -1.75, .9), (.6, -.9, 1.5), dict(lens=24, mv='push', amt=.08)),     # low corner angle up at the tall thing, hiders out of frame
         oth_hand=((-.1, -1.0, 1.6), S.other, dict(lens=29, mv='push', amt=.1)),
     )
     if name not in P: return _cap(CAM(B, S, name, **k))
@@ -415,10 +436,32 @@ def phone_in(p, t0, t1, ap=None, face=None, where='hall'):
     ap = ap or MH; face = face or (MH[0], MH[1] - .3); fx, fy = _fd(ap, face); o = OH if where == 'hall' else OR
     p.at(t0, (o + ap[0] + fx * .3, ap[1] + fy * .3, 1.1), (.64, 0, math.atan2(-fx, fy) + pi))
     if t1 is not None: p.hold(t1, maya, 'handR', (0, -.03, .03), (pi / 2, 0, 0))
-def glow_clock(moon=600):
-    emis(M_('clkred'), [(0, 3.5)]); m = M_('clkred')
+def glow_clock(moon=380):
+    emis(M_('clkred'), [(0, 9.0)]); m = M_('clkred')
     if m: F.kf(m.node_tree, 'nodes["Principled BSDF"].inputs["Base Color"].default_value', [(0, 1.0)], idx=0, const=True)
     if moon: F.kf(RM.moon.data, 'energy', [(0, moon)], const=True)
+
+
+def dust():
+    """floating dust motes in both sets: tiny warm specks that catch the lamp / moon light and drift slowly through the haze"""
+    import random as _r; rr = _r.Random(7); dm = mat('bs_dust', None, hexc('#e8dcc0'), .6, emit=(1, .92, .8), es=.45)
+    for nm, o, box in (('dust_room', OR, (-1.7, 1.7, -2.0, 1.9, .25, 2.45)), ('dust_hall', OH, (-1.3, 1.1, -2.9, 1.9, .25, 2.45))):
+        b = MB(nm, 131)
+        for k in range(380):
+            sz = rr.uniform(.0018, .0042); b.box((sz, sz, sz), (rr.uniform(box[0], box[1]), rr.uniform(box[2], box[3]), rr.uniform(box[4], box[5])), dm, rot=(rr.random() * 3, rr.random() * 3, 0), bev=0, guard=False)
+        ob = b.obj(c); ob.location = (o, 0, 0)
+        F.kf(ob, 'location', [(0, o - .05), (END, o + .05)], idx=0); F.kf(ob, 'location', [(0, .04), (END, -.04)], idx=1); F.kf(ob, 'location', [(0, .03), (END, -.09)], idx=2)
+        F.kf(ob, 'rotation_euler', [(0, 0), (END, .02)], idx=2)
+
+
+# ============================================================================ PREMISE HOOK (bsi1..bsi4, ~14 s, joined in front of every part)
+def part_i():
+    mode(F, S, 0, 'room', 'night'); mode(F, S, 0, 'hall', 'night'); glow_clock()
+    clock2([(0, '11:40')], 'hall'); S.porchl.data.energy = 0; porch_flicker(F, S, 0, END, 50); street()
+    RULES.on(0, 999); RULES.at(0, (OH + HX + .1, HY - .25, S.HZ + .003), (-pi / 2, 0, 1.4 + pi))
+    B = H(0); maya_at(B, CON, (HX, HY, .9), 'worried'); porch_hale(B, 'fake')
+    B.cams(C(B, S, 'rules_cu', w=.34, lens=40, amt=.15), C(B, S, 'hall_back', w=.56, lens=28), C(B, S, 'glass', w=1.0, lens=45, amt=.25))
+    B = H(1); maya_at(B, CON, FD_LOOK, 'scared'); porch_hale(B, 'menacing'); B.sfx(.05, 'stab', 1.0).sfx(.35, 'knock', .8); B.cams(C(B, S, 'glass', lens=60, amt=.3))
 
 
 # ============================================================================ PART 1 – THE LIST
@@ -428,10 +471,10 @@ def part_a():
     S.porchl.data.energy = 0; porch_flicker(F, S, 0, END, 50); street()
     S.FD_A = [(0, 0), (S_(4) - .2, 0), (S_(4) + .6, -1.1), (S_(4) + 2.6, -1.1), (S_(4) + 3.4, 0)]
     RULES.on(0, 999); RULES.hold(S_(2) + .3, hale, 'handR', (0, -.03, .04), (pi / 2, 0, 0)); RULES.hold(S_(3) + .5, maya, 'handR', (0, -.03, .05), (pi / 2, 0, 0))
-    RULES.at(S_(6) - .3, (OH + HX + .1, HY - .25, S.HZ + .003), (-pi / 2, 0, 1.4))
+    RULES.at(S_(6) - .3, (OH + HX + .1, HY - .25, S.HZ + .003), (-pi / 2, 0, 1.4 + pi))
     SCAR.on(S_(2), S_(4)); SCAR.hold(S_(2), hale, 'handR', (0, .0, .035), (0, 0, .3))
     HOLD_D.on(S_(12), 999); HOLD_D.hold(S_(12), theo, 'handR', (0, -.03, .05), (pi / 2, 0, 0))
-    ph = mphone('ph_a', ('MRS. HALE', 'Still at the restaurant.', 'Is Theo asleep?', "DON'T OPEN THE DOOR.")); ph.on(S_(27) + .3, END); phone_in(ph, S_(27) + .3, None)
+    ph = mphone('ph_a', ('MRS. HALE', 'Still at the restaurant.', 'Is Theo asleep?', "DON'T OPEN THE DOOR."), '11:40'); ph.on(S_(27) + .3, END); phone_in(ph, S_(27) + .3, None)
     HM = (.25, 1.05)
     B = H(0); maya_at(B, (.3, -.6), (HM[0], HM[1], 1.5), 'happy'); B.p(hale, HM[0], HM[1], (.3, -.6, 1.5), None, 'worried'); B.look(hale, (.3, -.6, 1.6), 0, 1)
     B.cams(C(B, S, 'hall_back', w=.6, lens=28), C(B, S, 'hall_a', w=1.0))
@@ -448,7 +491,7 @@ def part_a():
     B = R(12); theo_bed(B, 'tired', pose='phone'); maya_at(B, (-.3, 1.2), (EX, EY, .9), 'happy'); B.cams(C(B, S, 'room_wide'), C(B, S, 'drawings', w=.9))
     B = R(13); theo_bed(B, 'worried', pose='phone'); maya_at(B, (-.3, 1.2), (EX, EY, .9), 'neutral'); B.cams(C(B, S, 'drawings', lens=40, amt=.2), C(B, S, 'eli_ms', w=.9))
     B = R(15); theo_bed(B, 'scared', (-.15, .35, 1.4), pose='phone'); maya_at(B, (-.3, 1.2), (EX, EY, .9), 'worried'); B.cams(C(B, S, 'eli_ms', lens=29))
-    B = R(16); theo_bed(B, 'sad', (1.8, -.1, 1.5)); kneel_m(B, 'worried'); B.cams(C(B, S, 'two'), C(B, S, 'window', w=.9))
+    B = R(16); theo_bed(B, 'sad', (1.8, -.1, 1.5)); kneel_m(B, 'worried'); B.cams(C(B, S, 'two'), C(B, S, 'eli_ms', w=.9, lens=32))
     B = R(17); theo_bed(B, 'neutral', (KN_BED[0], KN_BED[1], .9)); kneel_m(B, 'neutral'); B.cams(C(B, S, 'two_cu', lens=29))
     B = R(18); theo_bed(B, 'neutral'); kneel_m(B, 'worried', CLK_LOOK); B.cams(C(B, S, 'clk_cu', lens=45, amt=.2))
     B = R(19); theo_bed(B, 'happy'); kneel_m(B, 'neutral'); B.cams(C(B, S, 'two'), C(B, S, 'eli_ms', w=.9))
@@ -473,8 +516,8 @@ def part_b():
     mode(F, S, 0, 'room', 'night'); mode(F, S, 0, 'hall', 'night'); glow_clock()
     clock2([(0, '11:41'), (S_(15), '11:44')], 'room'); clock2([(0, '11:41')], 'hall')
     S.porchl.data.energy = 0; porch_flicker(F, S, 0, END, 50); street()
-    p1 = mphone('ph_b1', ('MRS. HALE', 'Still at the restaurant.', "DON'T OPEN THE DOOR.")); p1.on(0, S_(1)); p1.on(S_(7), S_(8)); phone_in(p1, 0, None)
-    p2 = mphone('ph_b2', ('MRS. HALE', "Don't let it see", 'your face.', 'Go to Theo. NOW.')); p2.on(S_(8), S_(9)); phone_in(p2, S_(8), None)
+    p1 = mphone('ph_b1', ('MRS. HALE', 'Still at the restaurant.', "DON'T OPEN THE DOOR."), '11:41'); p1.on(0, S_(1)); p1.on(S_(7), S_(8)); phone_in(p1, 0, None)
+    p2 = mphone('ph_b2', ('MRS. HALE', "Don't let it see", 'your face.', 'Go to Theo. NOW.'), '11:44'); p2.on(S_(8), S_(9)); phone_in(p2, S_(8), None)
     HOLD_D.on(S_(14), 999); HOLD_D.hold(S_(14), theo, 'handR', (0, -.03, .05), (pi / 2, 0, 0))
     drapes(S_(26) + .2, S_(26) + 1.4); drape_shadow(S_(26) + 1.0, S_(26) + 1.6, 999)
     HOLD_D.at(S_(20) - .1, (OR - 1.0, .47, A.surface_z(OR - 1.0, .47, z0=1.2) + .004), (-pi / 2, 0, 0))
@@ -574,7 +617,7 @@ def part_d():
     mode(F, S, 0, 'room', 'night'); mode(F, S, 0, 'hall', 'night'); lights_out(0); TL = S_(12) + .3
     for ob in (RM.fill, RM.fairy, RM.night): F.kf(ob.data, 'energy', [(TL, {RM.fill: 14, RM.fairy: 6, RM.night: 4}[ob])], const=True)
     for ob, e in ((HL.moon, 160), (HL.fill, 14), (HL.lamp, 40), (HL.night, 3)): F.kf(ob.data, 'energy', [(TL, e)], const=True)
-    emis(M_('clkred'), [(0, 3.5)]); m = M_('clkred')
+    emis(M_('clkred'), [(0, 9.0)]); m = M_('clkred')
     if m: F.kf(m.node_tree, 'nodes["Principled BSDF"].inputs["Base Color"].default_value', [(0, 1.0)], idx=0, const=True)
     clock2([(0, '11:58'), (S_(7), '12:00')], 'room'); clock2([(0, '12:00'), (S_(15), '12:04')], 'hall')
     drapes(-2, -1); S.porchl.data.energy = 0; street(); porch_flicker(F, S, S_(14), END, 50)
@@ -583,20 +626,20 @@ def part_d():
     cl = city.spot(c, (OR + 2.6, -1.5, 1.3), (-1, .6, 0), 0, (1, .95, .85), ang=.5, r=.1) if hasattr(city, 'spot') else None   # car headlights sweeping across the curtains
     if cl: F.kf(cl.data, 'energy', [(0, 0), (S_(10), 0), (S_(10) + .3, 260), (S_(10) + 2.0, 260), (S_(10) + 2.6, 0)])
     S.FD_A = [(0, 0), (S_(18) + .6, 0), (S_(18) + 1.6, -1.15), (S_(25), -1.15), (S_(25) + 1.4, 0)]
-    pd = mphone('ph_d', ('MRS. HALE', "We're at the door.", '12:03 AM')); pd.on(S_(16), S_(17)); phone_in(pd, S_(16), None)
-    B = R(0); hide(B, 'scared', 'scared'); B.p(other, 1.15, -1.5, (ROBOT_POS[0], ROBOT_POS[1], 0), None, 'shut'); B.cams(C(B, S, 'other_low', w=.6), C(B, S, 'hide_w', w=1.0))
+    pd = mphone('ph_d', ('MRS. HALE', "We're at the door.", '12:03 AM'), '12:03'); pd.on(S_(16), S_(17)); phone_in(pd, S_(16), None)
+    B = R(0); hide(B, 'scared', 'scared'); B.p(other, 1.15, -1.5, (ROBOT_POS[0], ROBOT_POS[1], 0), None, 'shut'); B.cams(C(B, S, 'room_wide2', w=.6, lens=24), C(B, S, 'hide_w', w=1.0))
     B = R(1); hide(B, 'scared', 'scared', (ROBOT_POS[0], ROBOT_POS[1], .5)); B.p(other, 1.15, -1.5, (ROBOT_POS[0], ROBOT_POS[1], 0), None, 'shut'); B.g(other, .05, .9, ROBOT_POS[0] + .3, ROBOT_POS[1] - .3)
     B.sfx(.05, 'stepswet', 1.0); B.cams(C(B, S, 'hide_w', lens=26), C(B, S, 'robot', w=.9, lens=30))
     RB = (ROBOT_POS[0] + .3, ROBOT_POS[1] - .3)
     B = R(2); hide(B, 'scared', 'scared', (RB[0], RB[1], 1.0)); B.p(other, RB[0], RB[1], (ROBOT_POS[0], ROBOT_POS[1], 0), 'bend', 'shut', u1=.4); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), 'holdR', None, u=.4, on=False); B.on(other)
-    B.cams(C(B, S, 'hide_w', lens=26, amt=.15), C(B, S, 'oth_hand', w=.9))
-    B = R(3); hide(B, 'shock', 'shock', (RB[0], RB[1], 1.4)); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), 'holdR', 'shut'); B.sfx(.3, 'crunch', 1.0); B.cams(C(B, S, 'oth_hand', lens=45, amt=.2))
+    B.cams(C(B, S, 'hide_w', lens=26, amt=.15), C(B, S, 'room_wide', w=.9, lens=26))
+    B = R(3); hide(B, 'shock', 'shock', (RB[0], RB[1], 1.4)); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), 'holdR', 'shut'); B.sfx(.3, 'crunch', 1.0); B.cams(C(B, S, 'room_wide2', lens=34, amt=.2))
     B = R(4); hide(B, 'scared', 'cry', (RB[0], RB[1], 1.4)); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), None, 'shut'); B.sfx(.0, 'breath2', .9); B.cams(C(B, S, 'hide_cu', lens=29, amt=.12))
-    B = R(6); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), None, 'shut'); B.sfx(.2, 'chime', 1.0); B.cams(C(B, S, 'other_low', lens=26))
+    B = R(6); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), None, 'shut'); B.sfx(.2, 'chime', 1.0); B.cams(C(B, S, 'room_wide', lens=28))
     B = R(7); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), None, 'shut'); B.sfx(.0, 'chimes', 1.0); B.cams(C(B, S, 'clk_cu', lens=45, amt=.2), C(B, S, 'hide_w', w=.9))
     B = R(8); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (HIDE_M[0], HIDE_M[1], 1.0), None, 'shut'); B.cams(C(B, S, 'clk_cu', lens=50, amt=.25))
-    B = R(9); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (1.8, -.1, 1.6), None, 'shut'); B.look(other, (1.8, -.1, 1.6), .2, 1); B.cams(C(B, S, 'other_low', lens=28, amt=.15))
-    B = R(10); hide(B, 'worried', 'scared', (1.8, -.1, 1.4)); B.p(other, RB[0], RB[1], (1.8, -.1, 1.6), None, 'shut'); B.sfx(.0, 'car', .9); B.cams(C(B, S, 'window', lens=28, amt=.1))
+    B = R(9); hide(B, 'scared', 'scared'); B.p(other, RB[0], RB[1], (1.8, -.1, 1.6), None, 'shut'); B.look(other, (1.8, -.1, 1.6), .2, 1); B.cams(C(B, S, 'room_wide2', lens=28, amt=.15))
+    B = R(10); hide(B, 'worried', 'scared', (1.8, -.1, 1.4)); B.p(other, RB[0], RB[1], (1.8, -.1, 1.6), None, 'shut'); B.sfx(.0, 'car', .9); B.cams(C(B, S, 'hide_w', lens=28, amt=.1))
     B = R(11); hide(B, 'shock', 'shock', (RB[0], RB[1], 1.4)); B.p(other, RB[0], RB[1], (1.8, -.1, 1.6), None, 'shut', u1=.35); B.sfx(.35, 'whoosh', .8); B.cams(C(B, S, 'hide_w', lens=26))
     B = R(12); hide(B, 'cry', 'cry'); B.sfx(.3, 'lightson', .8); B.cams(C(B, S, 'room_wide2', lens=24), C(B, S, 'hide_cu', w=.9, lens=29))
     B = H(14); maya_at(B, MH, FD_LOOK, 'worried'); B.p(theo, MH[0] - .45, MH[1] - .3, FD_LOOK, None, 'sad'); B.sfx(.2, 'keys', 1.0).sfx(.55, 'chain', .8); B.cams(C(B, S, 'chain', lens=38, amt=.15), C(B, S, 'hall_a', w=.9))
@@ -621,9 +664,9 @@ def part_d():
     B = H(24); B.p(maya, .3, 1.75, (HI[0] + .25, HI[1] - .5, 1.5), None, 'shock'); B.g(maya, .55, 1, .75, 2.6); B.p(theo, .05, 1.45, (.3, 1.75, 1.5), None, 'scared')
     B.p(hale, HI[0] + .25, HI[1] - .5, (.3, 1.75, 1.5), 'wave', 'happy'); B.p(dad, DI[0] + .25, DI[1] - .5, (.3, 1.75, 1.5), None, 'happy'); B.cams(C(B, S, 'hale_hands', amt=.15), C(B, S, 'door_pair', w=.9))
     B = H(25); B.p(hale, .1, 1.35, FD_LOOK, 'reachR', 'fake'); B.sfx(.1, 'doorshut', 1.0).sfx(.6, 'chain', 1.0); B.cams(C(B, S, 'porch_in', amt=.15))
-    B = H(26); B.sfx(.0, 'stab', 1.0); B.cams(C(B, S, 'porch_in', lens=45, amt=.2))
+    B = H(26); B.p(theo, .05, 1.6, (.75, 2.6, 1.5), None, 'scared'); B.look(theo, (.75, 2.6, 1.5), 0, 1); B.sfx(.0, 'stab', 1.0); B.cams(C(B, S, 'glass', lens=40, amt=.2))
     B = H(27); B.p(theo, .05, 1.6, (.75, 2.6, 1.5), 'reachR', 'cry'); B.look(theo, (.75, 2.6, 1.5), 0, 1); B.cams(C(B, S, 'porch_in', lens=40, amt=.15))
-    B = H(28); B.cams(C(B, S, 'porch_in', lens=30, amt=.1))
+    B = H(28); B.p(theo, .05, 1.6, (.75, 2.6, 1.5), 'reachR', 'cry'); B.look(theo, (.75, 2.6, 1.5), 0, 1); B.cams(C(B, S, 'glass', lens=30, amt=.1))
     for i in (25, 26, 27, 28):
         B = H(i); B.p(maya, .75, 2.6, (.2, 1.5, 1.5), None, 'shock' if i < 28 else 'scared'); B.look(maya, (.2, 1.5, 1.6), 0, 1)
     # extra lines
@@ -638,15 +681,27 @@ def part_d():
 
 
 
-dict(bsa=part_a, bsb=part_b, bsc=part_c, bsd=part_d)[KEY]()
+dict(bsa=part_a, bsb=part_b, bsc=part_c, bsd=part_d, bsi1=part_i, bsi2=part_i, bsi3=part_i, bsi4=part_i)[KEY](); dust()
 F.shots.sort(key=lambda x: x['t0'])
 F.finish(); F.save(.0)
 _w = bpy.context.scene.world; _v = _w.node_tree.nodes.get('FILM_FOG') if _w and _w.use_nodes else None
 if _v:
     dv = _v.inputs['Density'].default_value
     room_t = sorted(set(round(x['f0'] / 24, 2) for x in F.shots if x.get('set') == 'hroom')); hall_t = sorted(set(round(x['f0'] / 24, 2) for x in F.shots if x.get('set') == 'hhall'))
-    ev = sorted([(t, dv) for t in room_t] + [(t, 0.0) for t in hall_t])
+    ev = sorted([(t, dv * 1.35) for t in room_t] + [(t, dv * .5) for t in hall_t])
     if ev: F.kf(_w.node_tree, 'nodes["FILM_FOG"].inputs["Density"].default_value', ev, const=True)
+_ro = bpy.data.objects.get('rain')                       # cheap rain: opaque thin streaks, camera-only, no motion-blur sampling (outdoor shots were 26 s/frame)
+if _ro:
+    for _a in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'):
+        try: setattr(_ro, _a, False)
+        except Exception: pass
+    try: _ro.cycles.use_motion_blur = False
+    except Exception: pass
+    for _m in _ro.data.materials:
+        _b = _m.node_tree.nodes.get('Principled BSDF') if _m and _m.use_nodes else None
+        if _b: _b.inputs['Alpha'].default_value = 1.0; _b.inputs['Emission Color'].default_value = (.6, .68, .8, 1); _b.inputs['Emission Strength'].default_value = .35
+try: bpy.context.scene.cycles.transparent_max_bounces = 6
+except Exception: pass
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.dir, F.key + '.blend'), compress=True)
 import json; json.dump([(x['f0'], x['f1'], x.get('mv'), x.get('set'), [round(v, 2) for v in x.get('pos', ())], x.get('lens')) for x in F.shots], open(os.path.join(F.dir, 'shots.json'), 'w'))
 json.dump(HS.LOG, open(os.path.join(F.dir, 'assets_log.json'), 'w'), indent=0, default=str)
@@ -659,7 +714,7 @@ if os.environ.get('DBGPOS'):
         for x in F.shots:
             if x['f0'] <= fr <= x['f1']: j = fr - x['f0']; print('CAM', fr, [round(v, 2) for v in x['pts'][min(j, len(x['pts']) - 1)]])
 if os.environ.get('QC'):                                  # cloud QC stills (Cycles CPU, tiny): QC=270 [QCF=f1,f2..]
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 6; sc.cycles.device = 'CPU'; sc.render.use_motion_blur = False
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('QCS', 6)); sc.cycles.device = 'CPU'; sc.render.use_motion_blur = False
     try: sc.render.compositor_device = 'CPU'
     except Exception: pass
     sc.render.use_compositing = False

@@ -133,7 +133,14 @@ EPS = {
   N("Then she closed the door. And I heard the chain slide on.", .8),
   W("From the inside.", 1.0),
   N("Behind the glass, Theo pressed his hand flat against it. His lips made one word. Run.", 1.0),
-  N("Part two of the rules is coming. Follow, so you don't miss the next night.", 1.2)],
+  N("Would you have opened that door? Tell me in the comments. And follow, so you don't miss the next night.", 1.2)],
 }
 VO = {'N': ('af_bella', .98), 'THEO': ('af_sky', 1.08), 'HALE': ('af_sarah', 1.0), 'HALEX': ('af_sarah', .86), 'DAD': ('am_onyx', .92)}
 for k, v in EPS.items(): print(k, len(v), sum(len(x[2].split()) for x in v), 'words') if __name__ == '__main__' else None
+
+# ElevenLabs voices (multilingual v2): Maya = Clara, Theo = VALF, Mrs. Hale (and the thing using her voice) = Juliet, Mr. Hale = Clay
+VOEL = {'N': 'Gm4V1CcdBcNIc6ixcwHO', 'THEO': 'loY1uopAz31XyhAEhNSa', 'HALE': 'tsbhFO2bJJJOVV5mYQis', 'HALEX': 'tsbhFO2bJJJOVV5mYQis', 'DAD': 'yvJag9jOeSmxu1l5HM0W'}
+# premise hook in front of every part (rendered as its own short clip bsi1..bsi4 and joined in front of the part)
+PREMISE = "In this house, the babysitter gets one list of rules. Follow every rule, in order. Because if the parents come home before midnight... it isn't them."
+for _i, _w in enumerate(('one', 'two', 'three', 'four. The final night'), 1):
+    EPS['bsi%d' % _i] = [N(PREMISE, .25), N('The Babysitter Rules. Part %s.' % _w, .6)]

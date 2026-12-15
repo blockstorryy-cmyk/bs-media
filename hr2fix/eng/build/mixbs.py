@@ -131,15 +131,29 @@ LULL = [(440, 1), (523.25, 1), (659.25, 1), (587.33, 1), (523.25, 1), (493.88, 1
         (440, 1), (523.25, 1), (659.25, 1), (698.46, 1), (659.25, 1), (587.33, 1), (523.25, 1), (493.88, 1), (415.3, 1), (440, 3)]
 
 
-def score(N, stabs, silence):
-    d = N / SR; x = X(d); m = np.zeros(len(x), np.float32)
+def intensity(d, ev, stabs):
+    """scene tension 0..1 over time: calm baseline, rises into every stab, holds around threat sounds, relaxes after"""
+    t = np.arange(0, d, .05); I = np.full(len(t), .18)
+    for st in stabs: I = np.maximum(I, np.where(t < st, np.clip(1 - (st - t) / 7, 0, 1) ** 1.5, np.clip(1 - (t - st) / 3.5, 0, 1)))
+    for tt, n, g in ev:
+        if n in ('steps', 'stepswet', 'creak', 'knock', 'lightsout', 'chain', 'keys', 'lockturn', 'breath2', 'crunch', 'tap'): I = np.maximum(I, .62 * np.clip(1 - np.abs(t - tt) / 2.5, 0, 1))
+        if n in ('lightson', 'car'): I = np.minimum(I, np.where(np.abs(t - tt - 1.5) < 2.5, .25, 1))
+    k = np.ones(20) / 20; I = np.convolve(I, k, 'same')                   # 1 s smoothing so layers glide
+    return lambda xs: np.interp(xs, t, I).astype(np.float32)
+
+
+def sstep(a, b, v): v = np.clip((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v)
+
+
+def score(N, stabs, silence, ev=()):
+    d = N / SR; x = X(d); m = np.zeros(len(x), np.float32); Ix = intensity(d, ev, stabs)(x)
     pad = sum(np.sin(2 * np.pi * f * x + ph) * a for f, a, ph in ((55, .45, 0), (82.4, .25, 1), (110.2, .14, 2), (164.6, .06, .3)))
     m += (pad * (.75 + .25 * np.sin(2 * np.pi * .06 * x)) * np.minimum(1, x / 2.0) * .5).astype(np.float32)
     q = .62; t = 1.2; ph = 0                                             # lullaby phrases with rests; every other phrase drops an octave and detunes
     while t < d - 3:
         for f, b in LULL:
             if t >= d - 2: break
-            ff = f * (.5 if ph % 2 else 1) * (1 + .006 * (ph % 3)); s = mbox(ff, 1.4 + .4 * b); i = int(t * SR); m[i:i + len(s)] += s[:len(m) - i] * .22
+            ff = f * (.5 if ph % 2 else 1) * (1 + .006 * (ph % 3)); s = mbox(ff, 1.4 + .4 * b); i = int(t * SR); m[i:i + len(s)] += s[:len(m) - i] * .22 * float(np.clip(1.15 - 1.5 * Ix[min(i, len(Ix) - 1)], .12, 1))
             t += q * b
         t += 5.5; ph += 1
     saw = sum(((x * f) % 1 * 2 - 1) * a for f, a in ((110, .3), (116.5, .25), (164.8, .2), (174.6, .15))); saw = band(saw, 80, 1400)
@@ -149,6 +163,20 @@ def score(N, stabs, silence):
             if tb < 0: continue
             g = (k + 1) / 8; e, xx = dec(.25, 22); kk = np.sin(2 * np.pi * 52 * xx) * e * g * .9; i = int(tb * SR); m[i:i + len(kk)] += kk[:len(m) - i]
             i2 = int((tb + .2) * SR); m[i2:i2 + len(kk)] += kk[:len(m) - i2] * .6
+    # dynamic layers: a low pulsing ostinato once tension builds, deep hits + rising shimmer at the peaks
+    bpm = 96; bt = 60 / bpm / 2; arp = (110, 130.81, 164.81, 130.81, 103.83, 130.81, 155.56, 130.81)
+    for j, tb in enumerate(np.arange(.5, d - .5, bt)):
+        g = float(sstep(.32, .7, Ix[int(tb * SR)]))
+        if g < .02: continue
+        e, xx = dec(.22, 14); f = arp[j % 8]; nt = (np.sin(2 * np.pi * f * xx) + .35 * np.sin(2 * np.pi * 2 * f * xx) + .15 * np.sign(np.sin(2 * np.pi * f * xx))) * e * g * .16
+        i = int(tb * SR); m[i:i + len(nt)] += nt[:len(m) - i].astype(np.float32)
+        if j % 2 == 0:
+            gh = float(sstep(.68, .92, Ix[int(tb * SR)]))
+            if gh > .02:
+                e2, x2 = dec(.5, 9); hit = (np.sin(2 * np.pi * (48 + 30 * np.exp(-x2 * 25)) * x2) * e2 + band(R.standard_normal(len(x2)), 60, 400) * e2 * .3) * gh * (.55 if j % 8 else .85)
+                m[i:i + len(hit)] += hit[:len(m) - i].astype(np.float32)
+    shim = band(R.standard_normal(len(x)), 3000, 9000) * .05 * sstep(.75, 1, Ix); m += shim.astype(np.float32)
+    m *= (.85 + .3 * Ix).astype(np.float32)
     for (a, b) in silence:
         i0, i1 = int(a * SR), int(b * SR); fd = int(.12 * SR); m[i0:i1] *= 0; m[max(0, i0 - fd):i0] *= np.linspace(1, 0, min(fd, i0))
     return verb(m.astype(np.float32), .3)
@@ -165,7 +193,7 @@ def voice(D, L, N):
 
 FX = dict(car=car, keys=keys, lockturn=lockturn, chain=chain, tv=tv, type=typing, tap=tap, curtain=curtain, stepswet=stepswet, breath2=breath2,
           beep=beep, crunch=crunch, chimes=chimes, whoosh=whoosh, lightson=lightson, click=lambda: M.click(2600, .03) * 1.2,
-          creak=lambda: creak(2.2) * .9, steps=M.steps, stab=M.stab, lightsout=M.lightsout, lock=M.unlock, doorshut=M.doorshut, chime=M.chime, buzz=M.buzz)
+          creak=lambda: creak(2.2) * .9, steps=M.steps, stab=M.stab, lightsout=M.lightsout, lock=M.unlock, knock=lambda: knock(), doorshut=M.doorshut, chime=M.chime, buzz=M.buzz)
 
 
 def mixo(key):
@@ -177,7 +205,7 @@ def mixo(key):
     for t in kn:
         if sil and t - sil[-1][1] < .6: sil[-1] = (sil[-1][0], t + .5)
         else: sil.append((t - .35, t + .5))
-    m = score(N, [t for t, n, g in ev if n == 'stab'], sil)
+    m = score(N, [t for t, n, g in ev if n == 'stab'], sil, ev)
     fx = np.zeros(N + SR * 8, np.float32)
     for t, n, g in ev:
         if n not in FX: print('MISSING SFX', n); continue
@@ -186,10 +214,23 @@ def mixo(key):
     for t in np.arange(2.0, N / SR - 1, 4.1): s = breath(1.1); i = int((t + R.uniform(-.4, .4)) * SR); fx[i:i + len(s)] += s[:len(fx) - i] * .4
     fx = fx[:N]; amb = band(R.standard_normal(N), 40, 300) * .03
     words = VC.align(L, v, SR)
-    st = VS.master(v, m, fx, amb, music_db=-9.0, duck_db=4.0); fe = int(.6 * SR); st[-fe:] *= np.linspace(1, 0, fe)[:, None]
+    st = VS.master(v, m, fx, amb, music_db=-8.0, duck_db=7.0); fe = int(.6 * SR); st[-fe:] *= np.linspace(1, 0, fe)[:, None]
     VS.export(st, os.path.join(D, 'audio.flac'))
     VC.write_ass(words, [], 1440, 2560, os.path.join(D, 'captions_vertical.ass'), yellow=[], size=74)
+    if key.startswith('bsi'):                                               # giant title card over the last line of the hook
+        t0 = L[-1]['start']; t1 = T['frames'] / FPS; pn = key[-1]
+        def ts(v): return '%d:%02d:%05.2f' % (v // 3600, v % 3600 // 60, v % 60)
+        for fn, W, H, fs in (('captions_vertical.ass', 1440, 2560, 150), ('captions_horizontal.ass', 1920, 1080, 110)):
+            pass
     VC.write_ass(words, [], 1920, 1080, os.path.join(D, 'captions_horizontal.ass'), yellow=[], size=64)
+    if key.startswith('bsi'):
+        for fn, fs in (('captions_vertical.ass', 150), ('captions_horizontal.ass', 110)):
+            f = os.path.join(D, fn); a = open(f, encoding='utf-8').read()
+            def _sec(v): h, m_, x_ = v.split(':'); return int(h) * 3600 + int(m_) * 60 + float(x_)
+            a = '\n'.join(l_ for l_ in a.split('\n') if not (l_.startswith('Dialogue: 0,') and _sec(l_.split(',')[1]) >= t0 - .05)) + '\n'
+            a = a.replace('[Events]', 'Style: BSTitle,Impact,%d,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,2,0,1,9,4,5,60,60,60,1\n\n[Events]' % fs, 1) if 'BSTitle' not in a else a
+            a += 'Dialogue: 1,%s,%s,BSTitle,,0,0,0,,{\\fad(150,300)\\c&H2020E0&}THE BABYSITTER RULES\\N{\\c&HFFFFFF&\\fs%d}PART %s\n' % (ts(t0), ts(t1), int(fs * 1.25), pn)
+            open(f, 'w', encoding='utf-8').write(a)
     print('mix', key, len(words), 'words', len(ev), 'sfx')
 
 
