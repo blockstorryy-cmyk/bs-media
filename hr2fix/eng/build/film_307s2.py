@@ -27,7 +27,7 @@ def sit(B, ex='scared', look=None, u=0, who=None, x=EX, y=EY, **k):
     if extra == 'phone': a.poses.append((B.u(u), B.u(1) + .02, 'chan', dict(PHONE_POSE)))
     if look is not None: B.look(a, look, u, 1)
     return B
-WARD_LOOK = (WX - .1, WY - .3, 1.4); DOOR_LOOK = (1.2, -2.0, 1.2); CLK_LOOK = (NX, NY, .7); PH = (NX + .17, NY - .12)
+WARD_LOOK = (WX - .1, WY - .3, 1.4); DOOR_LOOK = (1.2, -2.0, 1.2); CLK_LOOK = (NX, NY, .7); PH = (NX + .09, NY - .1)
 EW = (WX + .04, WY - .74)                  # Eli in front of the wardrobe's fixed right door (open leaf swings out on the left, clear of him)
 FD_LOOK = (0, 2.2, 1.3)
 
@@ -48,7 +48,7 @@ def phone2(name, lines):
     o = b.obj(S.c)
     if on:
         t = mat('hr_pht', None, (1, 1, 1), .4, emit=(1, 1, 1), es=1.5); red = mat('hr_phr', None, (1, .2, .2), .4, emit=(1, .2, .2), es=1.5)
-        for s_, y, sz, m in zip(lines, (.05, .033, .018), (.008, .011, .006), (t, red, t)): text(s_, (0, y, .0055), (0, 0, 0), sz, m, S.c, .0004, parent=o)
+        for s_, y, sz, m in zip(lines, (.05, .03, .012), (.0095, .013, .0085), (t, red, t)): text(s_, (0, y, .0055), (0, 0, 0), sz, m, S.c, .0004, parent=o)
         for k in range(18):
             h = .004 + .014 * abs(math.sin(k * 1.7) * math.cos(k * .6)); bb = MB('%sw%d' % (name, k), 111); bb.box((.0022, h, .0008), (-.026 + k * .0031, -.02, .0052), t, bev=0, guard=False); bo = bb.obj(S.c); bo.parent = o
     p = F.prop(o); p.at(0, (0, 0, -300)); return p
@@ -166,16 +166,32 @@ def street():
         b.box((1.0, .08, 2.1), (o + x + w_ / 2 - 1.0, y0 - 3.02, 1.05), tx['woodp'], bev=.01, guard=False)
         b.box((.25, .25, 1.0), (o + x - 2.0, YB + 15.8, .5), tx['woodp'], bev=.02, guard=False); b.box((.45, .3, .3), (o + x - 2.0, YB + 15.8, 1.1), tx['metal'], bev=.04, guard=False)   # mailboxes
         for fx in range(-int(w_), int(w_), 1): b.box((.08, .05, .9), (o + x + fx * .5, YB + 16.3, .45), tx['woodp'], bev=.01, guard=False)
-    for x in (-8.0, 8.0): b.cyl(.07, 4.5, (o + x, YB + 7.2, 2.25), tx['metal'], seg=10); b.box((.6, .25, .12), (o + x + .25, YB + 7.2, 4.5), tx['metal'], bev=.03, guard=False)   # street lamps, off
+    for x in (-8.0, 8.0): b.cyl(.07, 4.5, (o + x, YB + 7.2, 2.25), tx['metal'], seg=10); b.box((.6, .25, .12), (o + x + .25, YB + 7.2, 4.5), tx['metal'], bev=.03, guard=False)   # street lamps
+    warm = mat('st_wwarm', None, hexc('#ffcf8a'), .3, emit=(1, .75, .42), es=4)
+    for k, x in enumerate((-12.5, -4.2, 4.2, 12.5)):
+        y0 = YB + 20.0 + (k % 2) * 1.2; w_ = 7.0 + (k % 2) * 1.5
+        for j, wx in enumerate((-w_ / 3, 0, w_ / 3)):
+            if (k + j) % 3 == 1: b.box((.84, .07, 1.0), (o + x + wx, y0 - 3.035, 1.6), warm, bev=0, guard=False)
+    lf = mat('st_leaf', None, hexc('#26401e'), .85); lf2 = mat('st_leaf2', None, hexc('#33522a'), .85); bk = mat('st_bark', None, hexc('#3a2a1e'), .95)
+    for k, (x, y, h) in enumerate(((-7, YB + 17.5, 6.0), (7.5, YB + 17.8, 6.5), (-15, YB + 18, 5.5), (15, YB + 18, 6.2), (-11, YB + 9.2, 5.0), (11.5, YB + 9.0, 5.4))):
+        b.cyl(.18, h * .55, (o + x, y, h * .275), bk, seg=10)
+        for q in range(7):
+            a_ = q * 2.4; r_ = h * (.16 + .05 * (q % 3))
+            b.ball(r_, (o + x + math.cos(a_) * h * .12, y + math.sin(a_) * h * .12, h * (.6 + .07 * (q % 4))), lf if q % 2 else lf2, seg=10, rings=7)
+    for k, (x, y) in enumerate(((-2.2, YB + 3.2), (2.4, YB + 3.6), (-3.4, YB + 1.2), (3.6, YB + 1.0), (-1.6, YB + 5.4), (1.9, YB + 5.6))):
+        for q in range(4): b.ball(.32 - .04 * q, (o + x + .25 * math.cos(q * 1.9), y + .2 * math.sin(q * 1.9), .28 + .05 * q), lf if (k + q) % 2 else lf2, seg=10, rings=7)
     b.obj(c)
-    for k, (x, y) in enumerate(((-7, YB + 17.5), (7.5, YB + 17.8), (-15, YB + 18), (15, YB + 18), (-2.2, YB + 3.2), (2.4, YB + 3.6))):
-        HS.put(c, [('tree',)] if k < 4 else [('bush',), ('shrub',)], (o + x, y, 0), k * .9, fit=('h', 6.5 if k < 4 else 1.0), outdoor=True)
+    for x in (-8.0, 8.0): sl = city.point(c, (o + x + .25, YB + 7.2, 4.3), 0, (1, .72, .4), .3, True); F.kf(sl.data, 'energy', [(0, 700)], const=True)
     m = city.point(c, (o, YB + 12, 9), 0, (.55, .65, 1.0), 2.0, True); F.kf(m.data, 'energy', [(0, 900)], const=True)   # cold moon wash on the wet street
 
 
 def closet_light(t0):
     """cold air rolling out of the open closet: a faint blue glow low inside it"""
     l = city.point(S.c, (S.OR + WX - .3, WY - .05, .7), 0, (.55, .7, 1.0), .25, True); F.kf(l.data, 'energy', [(0, 0), (t0, 18)], const=True); return l
+
+
+def ns_light(e=5):
+    l = city.point(S.c, (S.OR + NX + .25, NY - .45, NZ + .55), 0, (1, .85, .65), .15, True); F.kf(l.data, 'energy', [(0, e)], const=True); return l
 
 
 def floor_fill(where, xy, t0, t1, e=22):
@@ -196,13 +212,18 @@ def face_cam(at, face, side=1, d=1.05, z=1.3, box=ROOM_SAFE):
     return (min(max(at[0] + dx * d, box[0]), box[1]), min(max(at[1] + dy * d, box[2]), box[3]), z)
 
 
-HALL2 = ('fd_open', 'porch_out', 'feet_hall', 'feet_cu', 'mom_fd', 'hall_back', 'hall_eli2')
+def cam_ang(at, face, ang, d, z):
+    dx, dy = face[0] - at[0], face[1] - at[1]; n = math.hypot(dx, dy) or 1; dx, dy = dx / n, dy / n
+    return (at[0] + (dx * math.cos(ang) - dy * math.sin(ang)) * d, at[1] + (dx * math.sin(ang) + dy * math.cos(ang)) * d, z)
+
+
+HALL2 = ('mom_door_in', 'mom_side', 'hall_front', 'fd_open', 'porch_out', 'feet_hall', 'feet_cu', 'mom_fd', 'hall_back', 'hall_eli2')
 def CAM2(B, S, name, **k):
     P = dict(
         closet_open=((WX - .3, WY - 1.05, 1.15), (WX - .26, WY - .1, .2), dict(lens=30, mv='push', amt=.12)),
         boots_cu=((WX - .3, WY - .78, .45), (WX - .24, WY - .1, .06), dict(lens=35, mv='push', amt=.1, fstop=2.8)),
         puddle=((WX - .35, WY - 1.0, .35), (WX - .22, WY - .4, 0), dict(lens=35, mv='push', amt=.1, fstop=2.8)),
-        phone_cu=((NX + .22, NY - .75, NZ + .55), (PH[0], PH[1], NZ), dict(lens=42, mv='push', amt=.1, fstop=2.8)),
+        phone_cu=((PH[0] + .1, PH[1] - .38, NZ + .5), (PH[0], PH[1], NZ), dict(lens=45, mv='push', amt=.1, fstop=2.8)),
         ward_tape=((WX + .15, WY - 2.3, 1.45), (WX - .25, WY - .3, 1.1), dict(lens=28, mv='push', amt=.1)),
         feet_room=((1.15, -1.75, .95), (.45, .5, 0), dict(lens=28, mv='push', amt=.15)),
         plate=((-.35, -.15, 1.05), (-1.15, .5, .62), dict(lens=45, mv='push', amt=.1, fstop=2.8)),
@@ -218,6 +239,19 @@ def CAM2(B, S, name, **k):
         ecu=(face_cam(S.EPOS, S.EFACE2, -1, 1.35, 1.3), S.eli, dict(lens=42, mv='push', amt=.08)),
         eback=((S.EPOS[0] - .35, S.EPOS[1] - .9, 1.45), (S.EPOS[0] - .1, S.EPOS[1] + .8, 1.0), dict(lens=28, mv='push', amt=.1)),
         mom_v=(face_cam(S.MPOS, S.MFACE, 1, 1.5, 1.5), S.mom, dict(lens=40, mv='push', amt=.1)),
+        ots_e2m=((.68, .62, 1.32), (.55, -.6, 1.42), dict(lens=24, mv='push', amt=.08)),
+        ots_m2e=((-.24, -1.33, 1.3), (.16, -.14, 1.12), dict(lens=24, mv='push', amt=.08)),
+        mcu=(cam_ang(S.MPOS, S.MFACE, 1.0, 1.25, 1.45), S.mom, dict(lens=32, mv='push', amt=.08)),
+        ecu2=(cam_ang(S.EPOS, S.EFACE, -1.0, 1.2, 1.2), S.eli, dict(lens=32, mv='push', amt=.08)),
+        tape_side=((-.6, .35, 1.6), (.55, 1.3, 1.25), dict(lens=30, mv='push', amt=.08)),
+        note_top=((.6, 1.12, 1.45), (WX - .3, WY - .33, 1.3), dict(lens=40, mv='push', amt=.1)),
+        hug3=((.3, .9, 1.35), (.3, -.25, 1.05), dict(lens=30, mv='push', amt=.08)),
+        mom_door_in=((.85, 1.72, 1.55), (.3, 1.22, 1.5), dict(lens=26, mv='push', amt=.08)),
+        hug2=((.25, -1.5, 1.2), (.25, -.25, 1.0), dict(lens=28, mv='push', amt=.08)),
+        clk_cu=((NX + .28, NY - .42, NZ + .25), (NX, NY, NZ + .06), dict(lens=40, mv='push', amt=.12, fstop=2.8)),
+        two_p=((1.33, .49, 1.4), (.35, -.37, 1.15), dict(lens=28, mv='push', amt=.08)),
+        mom_side=((1.05, 1.32, 1.5), (.15, 1.45, 1.4), dict(lens=30, mv='push', amt=.1)),
+        hall_front=((.6, 1.0, 1.5), (0, -1.5, 1.15), dict(lens=28, mv='push', amt=.08)),
         hugcam=((1.4, -1.2, 1.45), (.25, -.25, 1.1), dict(lens=24, mv='push', amt=.08)),
         clock2=((NX - .55, NY - .55, NZ + .5), (NX, NY, NZ + .06), dict(lens=45, mv='push', amt=.15, fstop=2.8)),
         ear_cam=((WX - 1.15, WY - .62, 1.3), S.eli, dict(lens=24, mv='push', amt=.1)),
@@ -252,7 +286,7 @@ def part_e():
     pd = puddle('pud', 0, 0); pd.on(0, 999)
     pd.fn(0, lambda t, st: (Vector((OR + WX - .22, WY - .3, .006)), Euler((0, 0, 0)).to_quaternion(), .55 + .45 * min(1, max(0, (t - S_(5)) / 8))))
     fh = foot_hall(); fh.on(S_(24) + 1.6, 999); fr = foot_room(); fr.on(S_(24) + 1.6, 999)
-    street(); closet_light(S_(1) + 1.0); floor_fill('hall', (.2, .4), S_(29), S_(33)); floor_fill('room', (.8, -.6), S_(33), END)
+    street(); closet_light(S_(1) + 1.0); floor_fill('hall', (.2, .4), S_(29), S_(33), 70); floor_fill('hall', (.1, 1.0), S_(29), S_(33), 45); floor_fill('room', (.8, -.6), S_(33), END, 70)
     S.FD_A = [(0, 0), (S_(24) + .3, 0), (S_(24) + 1.9, -1.25), (S_(28) + .2, -1.25), (S_(28) + 1.4, 0)]
     S.porchl.data.energy = 0; porch_flicker(F, S, 0, END, 45); emis(M_('hr_porchl'), [(0, 6)])
     MD = (1.15, -1.55); MB_ = (.95, -.85)                     # Mom: doorway, then behind Eli
@@ -288,7 +322,7 @@ def part_e():
     # hallway: Mom ahead toward the front door, Eli following
     MH0, MH1 = (-.15, -1.5), (.3, 1.22); EH0, EH1 = (.7, -2.0), (.75, -1.25)
     B = H(19); B.p(mom, MH0[0], MH0[1], FD_LOOK, None, 'menacing'); B.g(mom, 0, 1, -.05, -.6); B.p(eli, EH0[0], EH0[1], FD_LOOK, None, 'scared'); B.g(eli, .1, 1, EH0[0], -1.8)
-    B.sfx(.0, 'steps', .5); B.cams(C(B, S, 'hall_back'))
+    B.sfx(.0, 'steps', .5); B.cams(C(B, S, 'hall_front'))
     B = H(20); B.p(mom, -.05, -.6, FD_LOOK, None, 'menacing'); B.g(mom, 0, 1, .2, .5); B.p(eli, EH0[0], -1.8, FD_LOOK, None, 'scared'); B.g(eli, 0, 1, EH1[0], -1.6)
     B.sfx(.1, 'rain', .5); B.cams(C(B, S, 'hall_eli2'))
     B = H(21); B.p(mom, .2, .5, FD_LOOK, None, 'menacing'); B.g(mom, 0, .9, MH1[0], MH1[1]); B.p(eli, EH1[0], -1.6, FD_LOOK, None, 'worried'); B.g(eli, 0, .9, EH1[0], EH1[1])
@@ -297,8 +331,8 @@ def part_e():
         B.p(mom, MH1[0], MH1[1], mlook, mpose, mex); B.look(mom, mlook, 0, 1)
         B.p(eli, EH1[0], EH1[1], elook or (MH1[0], MH1[1], 1.5), None, eex); B.look(eli, elook or (MH1[0], MH1[1], 1.5), 0, 1); return B
     B = H(22); hall_pair(B, mlook=(0, 2.0, 1.5)); B.cams(C(B, S, 'door_note', lens=45, amt=.2))
-    B = H(23); hall_pair(B, 'menacing', mpose='laugh'); B.p(mom, MH1[0], MH1[1], FD_LOOK, None, None, u=.55, on=False); B.cams(C(B, S, 'fd_open', lens=34))
-    B = H(24); hall_pair(B, 'smug', 'shock', mpose='reachL'); B.sfx(.25, 'unlock', .8).sfx(.45, 'creak', .9).sfx(.6, 'rainin', 1.0); B.cams(C(B, S, 'fd_open', amt=.2))
+    B = H(23); hall_pair(B, 'menacing', mpose='laugh'); B.p(mom, MH1[0], MH1[1], FD_LOOK, None, None, u=.55, on=False); B.cams(C(B, S, 'hall_back', lens=34, slide=.1))
+    B = H(24); hall_pair(B, 'smug', 'shock', mpose='reachL'); B.sfx(.25, 'unlock', .8).sfx(.45, 'creak', .9).sfx(.6, 'rainin', 1.0); B.cams(C(B, S, 'hall_back', lens=48, amt=.15))
     MA = (.75, 1.0)
     def aside(B, mex='neutral'):
         B.p(mom, MA[0], MA[1], (0, 3.5, 1.2), None, mex); B.look(mom, (0, 3.5, 1.2), 0, 1)
@@ -308,7 +342,7 @@ def part_e():
     B = H(27); aside(B); B.cams(C(B, S, 'porch_out', lens=24, amt=.08))
     B = H(28); B.p(mom, MA[0], MA[1], FD_LOOK, None, 'neutral', u1=.15); B.on(mom); B.g(mom, 0, .15, MH1[0], MH1[1]); B.p(mom, MH1[0], MH1[1], FD_LOOK, 'reachL', 'neutral', u=.15, u1=.35, on=False); B.p(mom, MH1[0], MH1[1], (-.55, -2.8, 1.5), None, 'neutral', u=.35, on=False); B.g(mom, .45, 1, -.65, -2.9)
     B.p(eli, EH1[0], EH1[1], FD_LOOK, None, 'scared'); B.look(eli, (MH1[0], MH1[1], 1.5), 0, .4); B.look(eli, (-.6, -2.9, 1.5), .4, 1)
-    B.sfx(.2, 'creak', .7).sfx(.35, 'doorshut', 1.0).sfx(.42, 'lock', .9).sfx(.5, 'steps', .5); B.cams(C(B, S, 'fd_open', w=.9), C(B, S, 'hall_wide', w=1.0))
+    B.sfx(.2, 'creak', .7).sfx(.35, 'doorshut', 1.0).sfx(.42, 'lock', .9).sfx(.5, 'steps', .5); B.cams(C(B, S, 'hall_wide', w=1.0))
     B = H(29); B.p(eli, EH1[0], EH1[1], (EH1[0] - .5, EH1[1] + .8, 0), None, 'worried'); B.look(eli, (EH1[0] - .5, EH1[1] + .8, 0), 0, 1); B.cams(C(B, S, 'hall_eli2', lens=45))
     B = H(30); B.p(eli, EH1[0], EH1[1], (.1, 1.0, 0), None, 'shock'); B.look(eli, (.1, 1.0, 0), 0, 1); B.cams(C(B, S, 'feet_hall', amt=.2))
     B = H(31); B.cams(C(B, S, 'feet_cu', lens=50, amt=.15))
@@ -318,6 +352,7 @@ def part_e():
 
 # ============================================================================ PART 6 – THE VOICE MEMO
 def part_f():
+    ns_light()
     T2 = S_(2)
     mode(F, S, 0, 'room', 'night'); mode(F, S, 0, 'hall', 'night'); mode(F, S, T2, 'room', 'day'); mode(F, S, T2, 'hall', 'day')
     for ob, e in ((RM.fill, 90), (RM.fairy, 18), (RM.night, 25)): F.kf(ob.data, 'energy', [(0, e), (T2, 60 if ob is RM.fill else 0)], const=True)   # "every light on"
@@ -380,6 +415,7 @@ def part_f():
 
 # ============================================================================ PART 7 – NIGHT EIGHT
 def part_g():
+    ns_light()
     mode(F, S, 0, 'room', 'night'); mode(F, S, 0, 'hall', 'night')
     T10 = S_(10); clock_show(F, S, [(0, '3:06')] + clock_flicker(T10 + 1.0, S_(14)) + [(S_(14), '3:07')])
     for t, n in clock_flicker(T10 + 1.0, S_(14)): pass
@@ -392,7 +428,7 @@ def part_g():
     pc = pancakes(); pz = A.surface_z(OR - 1.12, .45, z0=1.2); pc.at(0, (OR - 1.12, .45, pz + .002), (0, 0, .4)); pc.on(0, 999)
     PHL = (EX + .1, EY - .35, .8)
     B = R(0); sit(B, 'tired', PHL, pose='phone'); B.cams(C(B, S, 'clock', w=.5, lens=40), C(B, S, 'room_wide2', w=1.0), C(B, S, 'eli_ms', w=1.0))
-    for i, (ex, cams) in enumerate((('tired', ('room_wide',)), ('tired', ('plate',)), ('worried', ('plate', 'eli_cu')), ('worried', ('eli_ms',)),
+    for i, (ex, cams) in enumerate((('tired', ('room_wide',)), ('tired', ('room_wide2',)), ('worried', ('eli_ms', 'eli_cu')), ('worried', ('eli_ms',)),
                                     ('shock', ('eli_cu',)), ('scared', ('eli_cu',)), ('sad', ('eli_ms',)), ('worried', ('door_room',)), ('scared', ('eli_cu',))), 1):
         B = R(i); sit(B, ex, DOOR_LOOK if i in (8, 9) else PHL, pose='phone')
         if i == 5: B.sfx(.3, 'static', .5)
@@ -439,46 +475,50 @@ def part_h():
     mn = S.mnote; mn.on(S_(6), END); mn.hold(S_(6), mom, 'handR', (0, -.02, .03), (pi / 2, 0, 0)); mn.hold(S_(6) + 1.2, eli, 'handR', (0, -.02, .03), (pi / 2, 0, 0))
     mn.at(S_(11), (OR + EX + .35, EY - .25, EZ + .45), (-pi / 2, 0, .4))
     tr = taperoll(); tr.on(S_(11), E_(14)); tr.hold(S_(11), mom, 'handR', (0, -.02, .04), (0, 0, 0))
-    pb = phone2('ph_new', ('NEW VOICE MEMO', '03:07 AM', 'TONIGHT')); pb.on(S_(23), END)
+    ns_light(); pb = phone2('ph_new', ('NEW VOICE MEMO', '03:07 AM', 'TONIGHT')); pb.on(S_(23), END)
     pb.fn(S_(23), lambda t, st: (Vector((OR + PH[0] + .003 * math.sin(t * 90) * (math.sin(t * 6) > 0), PH[1], NZ + .006)), Euler((0, 0, .3)).to_quaternion(), 1.0))
-    B = R(0); B.p(eli, WX - .42, WY - .5, WARD_LOOK, None, 'scared'); B.cams(C(B, S, 'ward_cu', w=.5), C(B, S, 'e34', w=1.0))
+    B = R(0); B.p(eli, WX - .42, WY - .5, WARD_LOOK, None, 'scared'); B.cams(C(B, S, 'e34', lens=32))
     B = R(1); B.p(eli, WX - .42, WY - .5, WARD_LOOK, None, 'scared'); B.g(eli, .05, .95, EB[0], EB[1]); B.cams(C(B, S, 'room_wide2', lens=26))
     def mom_door(B, ex, pose=None): B.p(mom, MD[0], MD[1], (EB[0], EB[1], 1.1), pose, ex); B.look(mom, (EB[0], EB[1], 1.1), 0, 1); return B
     B = R(2); B.p(eli, EB[0], EB[1], (MD[0], MD[1], 1.5), None, 'scared'); mom_door(B, 'cry'); B.cams(C(B, S, 'ots_door', lens=32), C(B, S, 'mom_v', w=.9))
     B = R(3); B.p(eli, EB[0], EB[1], (MD[0], MD[1], 1.5), None, 'worried'); mom_door(B, 'cry'); B.cams(C(B, S, 'mom_v', lens=55, amt=.15))
     EM = (.8, -1.15)
-    B = R(4); B.p(eli, EB[0], EB[1], (MD[0], MD[1], 1.5), None, 'worried'); B.g(eli, .3, 1, EM[0], EM[1]); mom_door(B, 'cry'); B.cams(C(B, S, 'mom_v', lens=45), C(B, S, 'room_wide2', w=.9))
-    S.EPOS = EM; S.EFACE = S.EFACE2 = MD; S.MFACE = EM
+    EM = (.15, -.15)
+    B = R(4); B.p(eli, EB[0], EB[1], (MD[0], MD[1], 1.5), None, 'worried'); B.g(eli, .3, 1, EM[0], EM[1]); mom_door(B, 'cry'); B.g(mom, .3, 1, .55, -.6); B.on(mom); B.cams(C(B, S, 'mom_v', lens=45), C(B, S, 'room_wide2', w=.9))
+    MD = (.55, -.6); S.EPOS = EM; S.EFACE = S.EFACE2 = MD; S.MPOS = MD; S.MFACE = EM
     def close(B, mex='cry', eex='worried', mpose=None, epose=None):
-        B.p(mom, MD[0], MD[1], (EM[0], EM[1], 1.0), mpose, mex); B.look(mom, (EM[0], EM[1], 1.0), 0, 1)
-        B.p(eli, EM[0], EM[1], (MD[0], MD[1], 1.5), epose, eex); B.look(eli, (MD[0], MD[1], 1.55), 0, 1); return B
-    B = R(5); close(B, mpose='give'); B.cams(C(B, S, 'two_door', amt=.1))
-    B = R(6); close(B, mpose='give', epose='holdR'); B.cams(C(B, S, 'two_door', lens=34, amt=.15))
-    B = R(7); close(B, epose='holdR'); B.cams(C(B, S, 'mom_v', lens=50, amt=.12))
-    B = R(8); close(B, 'scared', 'shock', epose='holdR'); B.sfx(.1, 'laugh_d', 1.0); B.cams(C(B, S, 'ward_cu', amt=.15))
-    B = R(9); close(B, 'scared', 'shock', epose='holdR'); B.sfx(.0, 'laugh_m', 1.0).sfx(.55, 'laugh_e', 1.0); B.cams(C(B, S, 'two_door'), C(B, S, 'ward_cu', w=.8, lens=45))
-    B = R(10); close(B, 'scared', 'scared', epose='holdR'); B.cams(C(B, S, 'ward_cu', lens=55, amt=.25))
-    MW, EWt = (WX - .62, WY - .62), (WX + .12, WY - .66)
-    B = R(11); close(B, 'worried', 'worried', mpose='holdR'); B.cams(C(B, S, 'two_door', lens=30))
+        B.p(mom, MD[0], MD[1], (EM[0], EM[1], 1.2), None if mpose == 'holdR' else mpose, mex); B.look(mom, (EM[0], EM[1], 1.25), 0, 1)
+        B.p(eli, EM[0], EM[1], (MD[0], MD[1], 1.5), None if epose == 'holdR' else epose, eex); B.look(eli, (MD[0], MD[1], 1.55), 0, 1)
+        if epose == 'holdR': eli.poses.append((B.u(0), B.u(1) + .02, 'chan', dict(PHONE_POSE)))
+        if mpose == 'holdR': mom.poses.append((B.u(0), B.u(1) + .02, 'chan', dict(PHONE_POSE)))
+        return B
+    B = R(5); close(B, mpose='give'); B.cams(C(B, S, 'room_wide2', lens=30, amt=.1))
+    B = R(6); close(B, mpose='give', epose='holdR'); B.cams(C(B, S, 'ecu2', amt=.12))
+    B = R(7); close(B, epose='holdR'); B.cams(C(B, S, 'mcu', amt=.12))
+    B = R(8); close(B, 'scared', 'shock', epose='holdR'); B.sfx(.1, 'laugh_d', 1.0); B.cams(C(B, S, 'mcu', lens=38, amt=.15))
+    B = R(9); close(B, 'scared', 'shock', epose='holdR'); B.sfx(.0, 'laugh_m', 1.0).sfx(.55, 'laugh_e', 1.0); B.cams(C(B, S, 'ecu2'), C(B, S, 'mcu', w=.8, lens=40))
+    B = R(10); close(B, 'scared', 'scared', epose='holdR'); B.cams(C(B, S, 'ecu2', lens=40, amt=.25))
+    MW, EWt = (WX + .45, WY - .67), (WX - .45, WY - .67)
+    B = R(11); close(B, 'worried', 'worried', mpose='holdR'); B.cams(C(B, S, 'ecu2', lens=28))
     def tape(B, mex='worried', eex='scared', u=0):
-        B.p(mom, MW[0], MW[1], WARD_LOOK, 'reachR', mex, u=u, on=u == 0); B.look(mom, WARD_LOOK, u, 1); B.p(eli, EWt[0], EWt[1], WARD_LOOK, 'reachL', eex, u=u, on=u == 0); B.look(eli, WARD_LOOK, u, 1); return B
-    B = R(12); B.p(mom, MD[0], MD[1], WARD_LOOK, 'holdR', 'worried', u1=.15); B.g(mom, 0, .35, MW[0], MW[1]); B.p(eli, EM[0], EM[1], WARD_LOOK, None, 'scared', u1=.15); B.g(eli, 0, .35, EWt[0], EWt[1]); B.on(eli, mom)
-    tape(B, u=.36); B.sfx(.45, 'tape', .9).sfx(.75, 'tape', .9); B.cams(C(B, S, 'room_wide2', w=.8), C(B, S, 'ward_tape', w=1.0))
-    B = R(13); tape(B); B.sfx(.1, 'tape', .9).sfx(.5, 'tape', .8); B.cams(C(B, S, 'ward_tape', lens=38, amt=.15))
-    B = R(14); tape(B); B.cams(C(B, S, 'ward_note', lens=40, amt=.15))
+        B.p(mom, MW[0], MW[1], WARD_LOOK, 'reachR', mex, u=u, on=u == 0); B.look(mom, WARD_LOOK, u, 1); B.p(eli, EWt[0], EWt[1], WARD_LOOK, 'reachR', eex, u=u, on=u == 0); B.look(eli, WARD_LOOK, u, 1); return B
+    B = R(12); B.p(mom, MD[0], MD[1], WARD_LOOK, None, 'worried', u1=.15); B.g(mom, 0, .35, MW[0], MW[1]); B.p(eli, EM[0], EM[1], WARD_LOOK, None, 'scared', u1=.15); B.g(eli, 0, .35, EWt[0], EWt[1]); B.on(eli, mom)
+    tape(B, u=.36); B.sfx(.45, 'tape', .9).sfx(.75, 'tape', .9); B.cams(C(B, S, 'room_wide2', w=1.0))
+    B = R(13); tape(B); B.sfx(.1, 'tape', .9).sfx(.5, 'tape', .8); B.cams(C(B, S, 'room_wide', slide=.15))
+    B = R(14); tape(B); B.cams(C(B, S, 'note_top', amt=.15))
     B = R(15); tape(B, 'cry'); S.EPOS = EWt; S.EFACE = (EWt[0], EWt[1] + 1); B.cams(C(B, S, 'eback', lens=30))
-    B = R(16); tape(B, 'scared', 'shock'); B.shake(.1, .03); B.sfx(.0, 'knock', 1.0).sfx(.25, 'knock', 1.0).sfx(.5, 'knock', 1.0).sfx(.75, 'knock', 1.0); B.cams(C(B, S, 'ward_tape', amt=.2))
-    B = R(17); tape(B, 'scared', 'shock'); B.cams(C(B, S, 'clock2', amt=.25))
-    B = R(18); tape(B, 'shock', 'shock'); B.sfx(.0, 'clockstop', .8); B.cams(C(B, S, 'ward_tape', lens=32))
+    B = R(16); tape(B, 'scared', 'shock'); B.shake(.1, .03); B.sfx(.0, 'knock', 1.0).sfx(.25, 'knock', 1.0).sfx(.5, 'knock', 1.0).sfx(.75, 'knock', 1.0); B.cams(C(B, S, 'room_wide2', lens=30, amt=.2))
+    B = R(17); tape(B, 'scared', 'shock'); B.cams(C(B, S, 'clk_cu', amt=.15))
+    B = R(18); tape(B, 'shock', 'shock'); B.sfx(.0, 'clockstop', .8); B.cams(C(B, S, 'room_wide', lens=28, slide=.1))
     B = R(19); tape(B, 'worried', 'worried'); B.cams(C(B, S, 'room_wide', slide=.15))
     B = R(20); tape(B, 'sad', 'sad'); B.sfx(.0, 'rain', .7); B.cams(C(B, S, 'room_wide2', lens=28))
     HG = (.25, -.25)
-    B = R(21); B.p(eli, HG[0] + .17, HG[1], (HG[0] - .2, HG[1], 1.3), 'hug', 'cry'); B.p(mom, HG[0] - .2, HG[1], (HG[0] + .2, HG[1], 1.2), 'hug', 'cry')
-    B.cams(C(B, S, 'room_wide2', lens=30), C(B, S, 'hugcam', w=.9))
+    B = R(21); B.p(eli, HG[0] + .24, HG[1], (HG[0] - .26, HG[1], 1.0), 'hug', 'cry'); B.p(mom, HG[0] - .26, HG[1], (HG[0] + .24, HG[1], .9), 'kneel', 'cry'); mom.poses.append((B.u(0), B.u(1) + .02, 'hug', {}))
+    B.cams(C(B, S, 'room_wide2', lens=30), )
     B = R(22); sit(B, 'shut', (EX, -.2, .9)); sit(B, 'shut', (EX, EY, 1.0), who=mom, y=.05); B.cams(C(B, S, 'bed_two', w=1.0))
     B = R(23); sit(B, 'shut', None); sit(B, 'shut', None, who=mom, y=.05); B.sfx(.2, 'buzz', 1.0); B.ex(eli, 'tired', .6); B.cams(C(B, S, 'phone_cu', lens=50, amt=.15), C(B, S, 'bed_two', w=.8))
     B = R(24); sit(B, 'worried', (PH[0], PH[1], NZ)); sit(B, 'shut', None, who=mom, y=.05); B.sfx(.0, 'buzz', .8); B.cams(C(B, S, 'phone_cu', lens=70, amt=.2))
-    B = R(25); sit(B, 'shock', (PH[0], PH[1], NZ)); sit(B, 'shut', None, who=mom, y=.05); B.cams(C(B, S, 'eli_cu', lens=50, amt=.15))
+    B = R(25); sit(B, 'shock', (PH[0], PH[1], NZ)); sit(B, 'shut', None, who=mom, y=.05); B.cams(C(B, S, 'bed_two', lens=34, amt=.15))
     B = R(26); sit(B, 'scared', (EX, .05, 1.0)); sit(B, 'shut', None, who=mom, y=.05); B.cams(C(B, S, 'bed_two', lens=45))
     B = H(27); B.sfx(.2, 'knockfar', .7).sfx(.45, 'knockfar', .65).sfx(.7, 'knockfar', .7); B.cams(C(B, S, 'fd_open', lens=35, amt=.25))
     porch_flicker(F, S, S_(27), END, 40)
