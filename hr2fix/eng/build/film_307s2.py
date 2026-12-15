@@ -533,6 +533,18 @@ if _v and not DAY:
     room_t = sorted(set(round(x['f0'] / 24, 2) for x in F.shots if x.get('set') == 'hroom')); hall_t = sorted(set(round(x['f0'] / 24, 2) for x in F.shots if x.get('set') == 'hhall'))
     ev = sorted([(t, dv) for t in room_t] + [(t, 0.0) for t in hall_t])
     if ev: F.kf(_w.node_tree, 'nodes["FILM_FOG"].inputs["Density"].default_value', ev, const=True)
+_ro = bpy.data.objects.get('rain')                       # cheap rain: opaque thin streaks, camera-only, no motion-blur sampling (outdoor shots were 26 s/frame)
+if _ro:
+    for _a in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'):
+        try: setattr(_ro, _a, False)
+        except Exception: pass
+    try: _ro.cycles.use_motion_blur = False
+    except Exception: pass
+    for _m in _ro.data.materials:
+        _b = _m.node_tree.nodes.get('Principled BSDF') if _m and _m.use_nodes else None
+        if _b: _b.inputs['Alpha'].default_value = 1.0; _b.inputs['Emission Color'].default_value = (.6, .68, .8, 1); _b.inputs['Emission Strength'].default_value = .35
+try: bpy.context.scene.cycles.transparent_max_bounces = 6
+except Exception: pass
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.dir, F.key + '.blend'), compress=True)
 import json; json.dump([(x['f0'], x['f1'], x.get('mv'), x.get('set')) for x in F.shots], open(os.path.join(F.dir, 'shots.json'), 'w'))
 json.dump(HS.LOG, open(os.path.join(F.dir, 'assets_log.json'), 'w'), indent=0, default=str)
