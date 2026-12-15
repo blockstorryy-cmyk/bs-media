@@ -28,6 +28,63 @@ def stab():
     return nrm(s, .9)
 
 
+# ---- season-2 sound effects (all synthesized, 0 credits)
+def drip():
+    y = np.zeros(int(1.2 * SR), np.float32)
+    for k, tt in enumerate((0, .38, .81)):
+        x = X(.09); f = 1400 + 600 * np.exp(-x * 60); s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * 45); i = int(tt * SR); y[i:i + len(s)] += s * (.5 - .1 * k)
+    return verb(y, .4)
+def cold():
+    x = X(3.0); return nrm(band(R.standard_normal(len(x)), 150, 900) * np.sin(np.pi * x / 3.0) ** 2, .35)
+def lightsout():
+    x = X(1.6); th = np.sin(2 * np.pi * 45 * x) * np.exp(-x * 5) + band(R.standard_normal(len(x)), 60, 400) * np.exp(-x * 9) * .8
+    buzz = np.sign(np.sin(2 * np.pi * 120 * x)) * np.exp(-x * 25) * .15
+    return nrm(th + buzz, .8)
+def rain(d=14.0, close=False):
+    x = X(d); r = band(R.standard_normal(len(x)), 800 if close else 400, 9000 if close else 4000) * (.8 + .2 * np.sin(2 * np.pi * .13 * x))
+    for t in R.uniform(0, d, int(d * 25)): i = int(t * SR); c = band(R.standard_normal(int(.01 * SR)), 2000, 8000) * np.exp(-X(.01) * 400); r[i:i + len(c)] += c[:len(r) - i] * 2
+    env = np.minimum(1, x / 1.0) * np.minimum(1, (d - x) / 2.0); return nrm(r * env, .45 if close else .25)
+def click(f=3000, d=.04):
+    x = X(d); return band(R.standard_normal(len(x)), f * .5, f * 2) * np.exp(-x * 160)
+def unlock():
+    y = np.zeros(int(.6 * SR), np.float32); a = click(2500); b = click(1800, .06); y[:len(a)] += a; i = int(.28 * SR); y[i:i + len(b)] += b * 1.3; return nrm(y, .6)
+def doorshut():
+    x = X(1.4); return nrm(np.sin(2 * np.pi * 60 * x) * np.exp(-x * 8) + band(R.standard_normal(len(x)), 80, 1500) * np.exp(-x * 14), .9)
+def birds(d=8.0):
+    y = np.zeros(int(d * SR), np.float32)
+    for t in R.uniform(0, d - .5, 14):
+        x = X(R.uniform(.08, .2)); f0 = R.uniform(2500, 4200); s = np.sin(2 * np.pi * np.cumsum(f0 + 900 * np.sin(2 * np.pi * 18 * x)) / SR) * np.sin(np.pi * x / x[-1])
+        i = int(t * SR); y[i:i + len(s)] += s * .25
+    return lp(y, 6000)
+def rattle():
+    y = np.zeros(int(.7 * SR), np.float32)
+    for k in range(7): c = click(R.uniform(1500, 3500), .05); i = int((k * .07 + R.uniform(0, .03)) * SR); y[i:i + len(c)] += c * (1 - k * .1)
+    return nrm(y, .55)
+def chime():
+    x = X(1.4); return nrm(sum(np.sin(2 * np.pi * f * x) * np.exp(-x * 3) * a for f, a in ((880, 1), (1318.5, .6), (1760, .3))) * np.minimum(1, x * 200), .4)
+def static(d=1.6):
+    x = X(d); s = band(R.standard_normal(len(x)), 300, 6000) * (.6 + .4 * (R.random(len(x)) > .97)); return nrm(s * np.sin(np.pi * x / d) ** .5, .35)
+def tick(n=8):
+    y = np.zeros(int((n + .5) * SR * .5), np.float32)
+    for k in range(n): c = click(4000, .02); i = int(k * .5 * SR); y[i:i + len(c)] += c
+    return nrm(y, .4)
+def hum(d=6.0):
+    mel = [(392, .5), (440, .5), (494, 1.0), (440, .5), (392, .5), (330, 1.0), (392, .5), (440, .5), (392, 1.5)]
+    y = []; 
+    for f, l in mel:
+        x = X(l); vib = 1 + .006 * np.sin(2 * np.pi * 5.2 * x); ph = 2 * np.pi * np.cumsum(f * vib) / SR
+        s = sum(np.sin(ph * h) * a for h, a in ((1, 1), (2, .45), (3, .25), (4, .1))) * np.minimum(1, x / .05) * np.minimum(1, (l - x) / .06); y.append(s)
+    y = lp(np.concatenate(y).astype(np.float32), 900); return verb(nrm(y, .4), .3)
+def tape():
+    x = X(.55); return nrm(band(R.standard_normal(len(x)), 1200, 7000) * (np.abs(np.sin(2 * np.pi * 34 * x)) ** 3) * np.sin(np.pi * x / .55), .45)
+def buzz(d=2.4):
+    x = X(d); on = ((x % .8) < .45).astype(float); return nrm((np.sin(2 * np.pi * 150 * x) + .5 * np.sign(np.sin(2 * np.pi * 75 * x))) * on, .35)
+def laugh(D, who):
+    p = os.path.join(D, 'sfx_laugh_%s.npy' % who)
+    if not os.path.exists(p): return np.zeros(10, np.float32)
+    a = np.load(p).astype(np.float32); a = band(a, 250, 3800) * 1.3; return verb(a + np.concatenate([np.zeros(int(.06 * SR)), a[:-int(.06 * SR)]]) * .4, .35)
+
+
 def score(N, stabs, silence):
     d = N / SR; x = X(d)
     drone = sum(np.sin(2 * np.pi * f * x + ph) * a for f, a, ph in ((55, .5, 0), (55.4, .4, 1), (58.27, .22, 2), (110.1, .12, .5)))
@@ -68,7 +125,9 @@ def mixo(key):
     m = score(N, stabs, sil)
     fx = np.zeros(N + SR * 4, np.float32)
     def add(s, t, g):
-        i = int(max(0, t) * SR); fx[i:i + len(s)] += s[:len(fx) - i] * g
+        s = s.mean(1) if getattr(s, 'ndim', 1) == 2 else s
+        i = int(max(0, t) * SR); n_ = min(len(s), len(fx) - i)
+        if n_ > 0: fx[i:i + n_] += s[:n_] * g
     for t, n, g in ev:
         if n == 'knock': add(knock(True), t, g)
         elif n == 'knockfar': add(lp(knock(False), 1400), t, g * .9)
@@ -76,12 +135,30 @@ def mixo(key):
         elif n == 'steps': add(steps(), t, g)
         elif n == 'clockstop': add(clockstop(), t, g)
         elif n == 'stab': add(stab(), t, g)
+        elif n == 'drip': add(drip(), t, g)
+        elif n == 'cold': add(cold(), t, g)
+        elif n == 'lightsout': add(lightsout(), t, g)
+        elif n == 'rain': add(rain(14.0), t, g)
+        elif n == 'rainin': add(rain(min(16.0, N / SR - t), True), t, g)
+        elif n == 'unlock': add(unlock(), t, g)
+        elif n == 'lock': add(unlock(), t, g)
+        elif n == 'doorshut': add(doorshut(), t, g)
+        elif n == 'birds': add(birds(), t, g)
+        elif n == 'rattle': add(rattle(), t, g)
+        elif n == 'chime': add(chime(), t, g)
+        elif n == 'static': add(static(), t, g)
+        elif n == 'tick': add(tick(), t, g)
+        elif n == 'hum': add(hum(), t, g * .8)
+        elif n == 'tape': add(tape(), t, g)
+        elif n == 'buzz': add(buzz(), t, g)
+        elif n.startswith('laugh_'): add(laugh(D, n[6:]), t, g)
     for t in np.arange(2.0, N / SR - 1, 3.7): add(breath(1.1), t + R.uniform(-.4, .4), .5)
     fx = fx[:N]; amb = band(R.standard_normal(N), 40, 300) * .03
     words = VC.align(L, v, SR)
     st = VS.master(v, m, fx, amb, music_db=-9.0, duck_db=4.0); fe = int(.6 * SR); st[-fe:] *= np.linspace(1, 0, fe)[:, None]
     VS.export(st, os.path.join(D, 'audio.flac'))
     VC.write_ass(words, [], 1440, 2560, os.path.join(D, 'captions_vertical.ass'), yellow=[], size=74)
+    VC.write_ass(words, [], 1920, 1080, os.path.join(D, 'captions_horizontal.ass'), yellow=[], size=64)
     print('mix', key, len(words), 'words', len(ev), 'sfx')
 
 

@@ -231,3 +231,161 @@ def CAM(B, S, name, **k):
 
 
 HALL = ('hall_wide', 'door_note', 'door_far', 'chain', 'clockh', 'mom_ms', 'mom_back', 'hall_eli', 'trash', 'torn', 'ots_mom')
+
+
+# ================================================================== SEASON 2 extras
+FD_HINGE = (-.5, 2.0)        # hall front door hinge (relative x, y); leaf spans x -.5 .. +.5, opens inward (negative rz)
+
+
+def _front_door(c):
+    _w = (A.tex_id('fine', 'wood') or A.tex_id('wood') or [None])[0]
+    dw = A.pbr(_w, 1.6, (.62, .48, .38), 1.1, normal=False) if _w else mat('fdw', 'wood', hexc('#4a3020'))
+    W_ = .98; b = MB('fdoor', 99)
+    b.box((W_, .09, 2.12), (W_ / 2, .03, 1.06), dw, bev=.008, guard=False)
+    for (px, pz, ph) in ((-.2, .45, .65), (.2, .45, .65), (-.2, 1.2, .6), (.2, 1.2, .6)): b.box((.3, .02, ph), (W_ / 2 + px, -.025, pz), dw, bev=.02, guard=False)
+    for zz in (1.66, 1.98): b.box((.74, .03, .03), (W_ / 2, -.03, zz), dw, bev=.006, guard=False)
+    brass = mat('hr_brass', 'metal', hexc('#b8944a'), .3, metal=.95)
+    b.ball(.032, (W_ / 2 + .38, -.08, 1.0), brass, seg=14, rings=10); b.box((.05, .02, .16), (W_ / 2 + .38, -.035, 1.0), brass, bev=.008, guard=False)
+    b.cyl(.022, .03, (W_ / 2 + .38, -.04, 1.22), brass, rot=(pi / 2, 0, 0), seg=12); b.cyl(.012, .02, (W_ / 2, -.03, 1.55), brass, rot=(pi / 2, 0, 0), seg=10)
+    for k in range(9): b.ball(.008, (W_ / 2 + .22 + k * .016, -.05, 1.42 - .04 * math.sin(k / 8 * pi)), brass, seg=6, rings=4)
+    o = b.obj(c)
+    g = MB('fdoor_glass', 100); g.box((.7, .015, .32), (W_ / 2, -.02, 1.82), HS.glassm(), bev=0, guard=False); go = g.obj(c); go.visible_shadow = False; go.parent = o
+    return o
+
+
+def _porch(F, S):
+    c = S.c; o = S.OH; YB = 2.0; tx = HS.T()
+    b = MB('porch', 101); conc = A.pbr((A.tex_id('concrete') or [None])[0], 2.0) if A.tex_id('concrete') else mat('pc', 'plaster', (.5, .5, .5))
+    brick = A.pbr((A.tex_id('brick') or [None])[0], 1.5) if A.tex_id('brick') else tx['wall2']
+    b.box((3.6, 2.6, .12), (o, YB + 1.45, -.06), conc, bev=.01, guard=False)
+    b.box((3.6, .4, .3), (o, YB + 2.9, -.17), conc, bev=.01, guard=False)
+    b.box((3.6, .1, 2.8), (o - 1.4 if False else o, YB + .21, 1.4), brick, bev=0, guard=False) if False else None
+    for x0, x1 in ((-1.8, -.6), (.6, 1.8)): b.box((x1 - x0, .1, 2.8), (o + (x0 + x1) / 2, YB + .21, 1.4), brick, bev=0, guard=False)
+    b.box((1.2, .1, .6), (o, YB + .21, 2.5), brick, bev=0, guard=False)
+    b.box((3.8, 2.4, .1), (o, YB + 1.35, 2.75), tx['woodp'], bev=.01, guard=False)
+    for x in (-1.6, 1.6):
+        b.box((.12, .12, 2.7), (o + x, YB + 2.5, 1.35), tx['woodp'], bev=.01, guard=False)
+        b.box((.06, 2.2, .06), (o + x, YB + 1.4, .9), tx['woodp'], bev=.008, guard=False)
+        for k in range(8): b.box((.04, .04, .85), (o + x, YB + .45 + k * .28, .45), tx['woodp'], bev=.005, guard=False)
+    lamp = mat('hr_porchl', None, (1, .85, .6), .3, emit=(1, .78, .5), es=6); b.box((.16, .12, .26), (o + .75, YB + .3, 1.95), tx['metal'], bev=.02, guard=False); b.box((.12, .1, .18), (o + .75, YB + .32, 1.95), lamp, bev=.01, guard=False)
+    b.obj(c)
+    S.porchl = city.point(c, (o + .75, YB + .5, 1.95), 0, (1, .78, .5), .1, True); S.porchl.data['fog'] = 1
+    for k, (x, y) in enumerate(((-1.2, YB + 1.0), (1.25, YB + 1.1), (-1.3, YB + 2.2))):
+        HS.put(c, [('bush',), ('shrub',), ('plant',)], (o + x, y, 0), k * 1.3, fit=('h', .9), outdoor=True)
+    HS.put(c, [('tree',)], (o - 3.5, YB + 6.0, 0), .5, fit=('h', 6), outdoor=True)
+    # rain: two stacked streak fields falling 4 m every .45 s (cyclic)
+    r = random.Random(5); me = bpy.data.meshes.new('rain'); V = []; Fc = []
+    for k in range(900):
+        x, y, z = r.uniform(-1.9, 1.9), r.uniform(.4, 4.0), r.uniform(0, 8); L_ = r.uniform(.12, .25); w = .0018; i = len(V)
+        V += [(x - w, y, z), (x + w, y, z), (x + w, y, z + L_), (x - w, y, z + L_)]; Fc.append((i, i + 1, i + 2, i + 3))
+    me.from_pydata(V, [], Fc); rm = bpy.data.materials.new('hr_rain'); rm.use_nodes = True; bs = rm.node_tree.nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = (.75, .8, .9, 1); bs.inputs['Roughness'].default_value = .1; bs.inputs['Alpha'].default_value = .35
+    try: rm.surface_render_method = 'BLENDED'
+    except Exception: pass
+    me.materials.append(rm); ro = bpy.data.objects.new('rain', me); c.objects.link(ro); ro.location = (o, YB, 0); ro.visible_shadow = False
+    F.kf(ro, 'location', [(0, 0.0), (.45, -4.0)], idx=2)
+    try:
+        fc = ro.animation_data.action.fcurve_ensure_for_datablock(ro, 'location', index=2); fc.modifiers.new('CYCLES')
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    except Exception as e: print('rain cycle', e)
+
+
+def _phone(c):
+    b = MB('phone', 102); b.box((.075, .155, .009), (0, 0, 0), mat('hr_phb', None, hexc('#151517'), .25, metal=.3), bev=.008, guard=False)
+    b.box((.014, .03, .004), (-.022, .055, -.006), mat('hr_phc', None, hexc('#0a0a0a'), .1), bev=.003, guard=False)
+    o = b.obj(c)
+    sc_ = MB('phone_scr', 103); scm = mat('hr_phs', None, (.05, .07, .1), .1, emit=(.55, .7, 1.0), es=.0); sc_.box((.068, .145, .001), (0, 0, .0047), scm, bev=0, guard=False); so = sc_.obj(c); so.parent = o
+    t = mat('hr_pht', None, (1, 1, 1), .4, emit=(1, 1, 1), es=1.5); red = mat('hr_phr', None, (1, .2, .2), .4, emit=(1, .2, .2), es=1.5)
+    for s_, y, sz, m in (('VOICE MEMO', .05, .008, t), ('03:07 AM', .033, .011, red), ('2 YEARS AGO', .018, .006, t)):
+        text(s_, (0, y, .0055), (0, 0, 0), sz, m, c, .0004, parent=o)
+    for k in range(18):
+        h = .004 + .014 * abs(math.sin(k * 1.7) * math.cos(k * .6)); bb = MB('phw%d' % k, 104); bb.box((.0022, h, .0008), (-.026 + k * .0031, -.02, .0052), t, bev=0, guard=False); bo = bb.obj(c); bo.parent = o
+    return o, scm
+
+
+def _footprints(c, name, pts):
+    m = bpy.data.materials.new('hr_wet'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = (.05, .045, .04, 1); bs.inputs['Roughness'].default_value = .04; bs.inputs['Alpha'].default_value = .75
+    try: m.surface_render_method = 'BLENDED'
+    except Exception: pass
+    b = MB(name, 105)
+    for k, (x, y, yaw) in enumerate(pts):
+        side = -1 if k % 2 else 1; dx, dy = math.cos(yaw) * .09 * side, -math.sin(yaw) * .09 * side
+        b.cyl(.055, .002, (x + dx, y + dy, .003), m, seg=14)
+        o_ = b.obj(c) if False else None
+    o = b.obj(c)
+    for p in o.data.vertices: pass
+    return o
+
+
+def footprint_path(c, name, pts, start_zero=True):
+    """elongated (inhuman) bare footprints: pts = [(x, y, yaw)] absolute; returns object"""
+    m = bpy.data.materials.get('hr_wet')
+    if m is None:
+        m = bpy.data.materials.new('hr_wet'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+        bs.inputs['Base Color'].default_value = (.01, .008, .006, 1); bs.inputs['Roughness'].default_value = .12; bs.inputs['Alpha'].default_value = .72
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: pass
+    b = MB(name, 105)
+    for k, (x, y, yaw) in enumerate(pts):
+        side = -1 if k % 2 else 1; ox, oy = math.cos(yaw) * .09 * side, math.sin(yaw) * .09 * side
+        try: zz = A.surface_z(x + ox, y + oy, z0=.12) + .003
+        except Exception: zz = .004
+        zz = zz if 0 < zz < .1 else .004
+        cx, cy, px, py = math.cos(yaw), math.sin(yaw), -math.sin(yaw), math.cos(yaw)
+        def at(f, s_): return (x + ox + cx * f + px * s_, y + oy + cy * f + py * s_, zz)
+        b.box((.075, .1, .003), at(-.13, 0), m, rot=(0, 0, yaw - pi / 2), bev=.036, guard=False)                    # heel
+        b.box((.035, .14, .003), at(-.02, -.03 * side), m, rot=(0, 0, yaw - pi / 2), bev=.016, guard=False)       # outer arch
+        b.box((.095, .1, .003), at(.1, .005 * side), m, rot=(0, 0, yaw - pi / 2), bev=.045, guard=False)          # ball
+        for t_ in range(5): b.box((.022 - .002 * t_, .03 - .003 * t_, .003), at(.2 - .012 * t_, (.036 - .019 * t_) * side), m, rot=(0, 0, yaw - pi / 2), bev=.01, guard=False)   # long toes
+    return b.obj(c)
+
+
+def stage_s2(F, S):
+    """season-2 additions: hinged front door (+note follows it), porch with rain, phone, footprints, tape, boots in the closet"""
+    c = S.c; OH, OR = S.OH, S.OR
+    for n in ('hr_door', 'hr_glass_d'):
+        ob = bpy.data.objects.get(n)
+        if ob: bpy.data.objects.remove(ob, do_unlink=True)
+    S.fdoor = F.prop(_front_door(c)); S.FD_A = [(0, 0.0)]
+    def fd_ang(t):
+        keys = sorted(S.FD_A)
+        if t <= keys[0][0]: return keys[0][1]
+        for (t0, a0), (t1, a1) in zip(keys, keys[1:]):
+            if t0 <= t <= t1: u = (t - t0) / max(1e-3, t1 - t0); u = u * u * (3 - 2 * u); return a0 + (a1 - a0) * u
+        return keys[-1][1]
+    S.fd_ang = fd_ang
+    hx, hy = OH + FD_HINGE[0], FD_HINGE[1]
+    S.fdoor.fn(0, lambda t, st: (Vector((hx, hy, 0)), Euler((0, 0, fd_ang(t))).to_quaternion(), 1.0))
+    def note_fn(t, st):
+        a = fd_ang(t); lx, ly = .49, -.045
+        return (Vector((hx + lx * math.cos(a) - ly * math.sin(a), hy + lx * math.sin(a) + ly * math.cos(a), 1.5)), Euler((0, 0, a)).to_quaternion(), 1.0)
+    S.note_fn = note_fn
+    _porch(F, S)
+    po, S.phone_scr = _phone(c); S.phone = F.prop(po); S.phone.at(0, (0, 0, -300))
+    S.mnote = F.prop(_paper(c, 'mnote', ('3:07',), .12, .09, '#1a1a40', .045)); S.mnote.at(0, (0, 0, -300))
+    S.tape = []
+    tm = mat('hr_tape', None, hexc('#d8cfa8'), .45)
+    for k, (x, z, w_, h_, rz) in enumerate(((-.6, 1.06, .05, 2.0, 0), (0, 1.06, .05, 2.0, 0), (-.3, 2.06, .62, .05, 0), (-.3, .1, .62, .05, 0),
+                                            (-.3, 1.5, .7, .05, .5), (-.3, 1.5, .7, .05, -.5), (-.3, .7, .7, .05, .45), (-.3, .7, .7, .05, -.45))):
+        tb = MB('tape%d' % k, 106); tb.box((w_, .004, h_), (0, 0, 0), tm, rot=(0, rz, 0), bev=0, guard=False); p = F.prop(tb.obj(c)); p.at(0, (OR + WX + x, WY - .345, z)); S.tape.append(p)
+    try:
+        S.boots = []
+        for k, x in enumerate((-.32, -.12)):
+            ob = HS.put(c, [('boot',), ('shoe',), ('sneaker',)], (OR + WX + x, WY - .05, .05), .2 * k, fit=('d', .3), outdoor=True); S.boots.append(ob)
+    except Exception as e: print('boots', e)
+    for p in S.tape: p.on(999, 1000)
+
+
+def mode_dark(F, S, t, where):
+    RM, HL = S.RM, S.HL
+    if where == 'room':
+        for ob, e in ((RM.moon, 900), (RM.fill, 2), (RM.under, 0), (RM.fairy, 0), (RM.night, 0), (S.red, 9)): F.kf(ob.data, 'energy', [(t, e)], const=True)
+    else:
+        for ob, e in ((HL.moon, 40), (HL.fill, 3), (HL.lamp, 0), (HL.night, 0), (S.redh, 18)): F.kf(ob.data, 'energy', [(t, e)], const=True)
+
+
+def porch_flicker(F, S, t0, t1, base=60):
+    r = random.Random(9); ks = [(t0, base)]; t = t0
+    while t < t1: t += r.uniform(.05, .4); ks.append((t, base * (r.choice((1, 1, 1, .2, .05)))))
+    F.kf(S.porchl.data, 'energy', ks, const=True)
