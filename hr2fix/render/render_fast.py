@@ -16,6 +16,8 @@ r.use_overwrite = False; r.use_placeholder = True              # resumable: exis
 r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '8'; r.image_settings.compression = 15
 r.filepath = os.path.join(out, ('f_' if full else 'p_') + '####')
 sc.frame_step = 1
+if mode == 'land1080':           # keep the vertical framing's height (nothing cropped), reveal more of the set left/right
+    for cam in bpy.data.cameras: cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 30.0
 # cameras: markers already bind cameras, the animation render switches them itself
 mk = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
 if mk: sc.camera = mk[0].camera
