@@ -539,17 +539,17 @@ def part_b():
     def pair(B, mex='scared', tex='worried', tlook=None):
         maya_at(B, (-.3, 1.2), (EX, EY, .9), mex); theo_bed(B, tex, tlook or (-.3, 1.2, 1.5), pose='phone'); return B
     B = R(15); pair(B); B.cams(C(B, S, 'eli_ms', lens=29))
-    B = R(16); pair(B); B.cams(C(B, S, 'two_cu', lens=29))
-    B = R(17); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'two'))
-    B = R(18); pair(B, 'shock', 'sad'); B.cams(C(B, S, 'two_cu', lens=29, amt=.15))
-    B = R(19); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'two', lens=28))
+    B = R(16); pair(B); B.cams(C(B, S, 'room_wide2', lens=30))
+    B = R(17); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'eli_ms', lens=32))
+    B = R(18); pair(B, 'shock', 'sad'); B.cams(C(B, S, 'eli_cu', lens=29, amt=.15))
+    B = R(19); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'room_wide2', lens=36))
     B = R(20); pair(B, 'scared', 'sad'); B.cams(C(B, S, 'drw_hand', lens=40, amt=.2))
     B = R(21); pair(B, 'shock', 'sad'); B.sfx(.3, 'stab', .8); B.cams(C(B, S, 'drw_hand', lens=55, amt=.25))
     def win(B, mex, tex): maya_at(B, (-.3, 1.2), (1.8, -.1, 1.5), mex); theo_bed(B, tex, (1.8, -.1, 1.5), pose='phone'); return B
-    B = R(24); win(B, 'shock', 'scared'); B.sfx(.3, 'tap', 1.0).sfx(.55, 'tap', 1.0).sfx(.8, 'tap', 1.0); B.cams(C(B, S, 'window', amt=.15))
-    B = R(25); win(B, 'scared', 'scared'); B.sfx(.2, 'tap', .9).sfx(.45, 'tap', .9).sfx(.7, 'tap', .9); B.cams(C(B, S, 'window', lens=40, amt=.2))
+    B = R(24); win(B, 'shock', 'scared'); B.sfx(.3, 'tap', 1.0).sfx(.55, 'tap', 1.0).sfx(.8, 'tap', 1.0); B.cams(C(B, S, 'eli_ms', lens=30, amt=.15))
+    B = R(25); win(B, 'scared', 'scared'); B.sfx(.2, 'tap', .9).sfx(.45, 'tap', .9).sfx(.7, 'tap', .9); B.cams(C(B, S, 'room_wide2', lens=30, amt=.2))
     B = R(26); maya_at(B, (-.3, 1.2), (1.8, -.1, 1.5), 'scared'); B.g(maya, .0, .3, 1.35, -.1); B.p(maya, 1.35, -.1, (1.8, -.1, 1.5), 'reachR', None, u=.3, on=False); B.on(maya); theo_bed(B, 'scared', (1.8, -.1, 1.5), pose='phone')
-    B.sfx(.35, 'curtain', 1.0); B.cams(C(B, S, 'room_wide2', lens=24), C(B, S, 'window', w=.9))
+    B.sfx(.35, 'curtain', 1.0); B.cams(C(B, S, 'room_wide2', lens=24), C(B, S, 'room_wide', w=.9, lens=26))
     B.p(other, WIN_OUT[0], WIN_OUT[1], (0, -.1, 1.5), None, 'shut', u=.4); B.look(other, (0, -.1, 1.5), .4, 1)
     for i in (27, 28):
         B = R(i); maya_at(B, (1.35, -.1), (1.8, -.1, 1.5), 'shock'); theo_bed(B, 'scared', (1.8, -.1, 1.5), pose='phone'); B.p(other, WIN_OUT[0], WIN_OUT[1], (0, -.1, 1.5), None, 'shut'); B.look(other, (0, -.1, 1.5), 0, 1)
@@ -561,8 +561,8 @@ def part_b():
     B = H(2); maya_at(B, MH, FD_LOOK, 'scared'); porch_hale(B); B.cams(C(B, S, 'acu', lens=29, amt=.12))
     B = H(6); maya_at(B, MH, FD_LOOK, 'scared'); porch_hale(B, 'fake', 'frozenpose'); B.cams(C(B, S, 'glass', lens=60, amt=.2))
     B = H(13); maya_at(B, (MH[0] + .15, MH[1] - 1.2), FD_LOOK, 'shock'); porch_hale(B, 'menacing'); B.cams(C(B, S, 'acu', lens=29, amt=.15))
-    B = R(22); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'two'))
-    B = R(23); pair(B, 'scared', 'sad'); B.cams(C(B, S, 'two_cu', lens=29, amt=.15))
+    B = R(22); pair(B, 'worried', 'sad'); B.cams(C(B, S, 'eli_ms', lens=29))
+    B = R(23); pair(B, 'scared', 'sad'); B.cams(C(B, S, 'eli_cu', lens=29, amt=.15))
     B = R(29); maya_at(B, (1.35, -.1), (EX, EY, 1.0), 'worried'); theo_bed(B, 'sad', (1.35, -.1, 1.5), pose='phone'); B.p(other, WIN_OUT[0], WIN_OUT[1], (0, -.1, 1.5), None, 'shut'); B.cams(C(B, S, 'eli_cu', lens=29))
 
 
