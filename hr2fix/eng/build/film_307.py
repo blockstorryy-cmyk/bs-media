@@ -76,6 +76,7 @@ def part_b():
     B = H(11); B.p(mom, 0, .9, (0, 2.0, 1.2), None, 'worried'); B.cams(CAM(B, S, 'mom_back'))
     B = H(12); B.p(mom, 0, .9, (.4, -2.0, 1.3), 'shush', 'scared'); B.look(mom, (.4, -2.0, 1.3), 0, 1); B.cams(CAM(B, S, 'mom_ms', lens=45))
     B = H(13); B.p(mom, 0, .9, (.4, -2.0, 1.3), None, 'scared'); B.cams(CAM(B, S, 'mom_back', lens=45, amt=.1), CAM(B, S, 'chain', w=.9))
+    ch = city.point(S.c, (OH + .45, 1.45, 1.75), 0, (.62, .72, 1.0), .15, True); F.kf(ch.data, 'energy', [(0, 0), (S_(13) - .2, 35)], const=True)   # moonlight on the chain, readable on phones
     B = H(14); B.sfx(.0, 'stab', .9); B.cams(CAM(B, S, 'chain', lens=60, amt=.25), CAM(B, S, 'hall_wide', w=.9, amt=.1))
 
 
