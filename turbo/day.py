@@ -60,7 +60,7 @@ def main():
     while gpu_busy():
         if n % 6 == 0: log('GPU busy with another render - waiting (checks every 5 min)')
         n += 1; time.sleep(300)
-    T0 = time.time(); log('=== RENDER DAY %s: %d episodes, preset %s, %s worker(s), encoder %s ===' % (NAME, len(eps), RT.CFG.get('preset', 'turbo'), RT.CFG.get('workers', 2), RT.encoder()[0]))
+    T0 = time.time(); log('=== RENDER DAY %s: %d episodes, preset %s, %s worker(s), encoder %s ===' % (NAME, len(eps), RT.CFG.get('preset', 'turbo'), RT.CFG.get('workers', 1), RT.encoder()[0]))
     for e in eps:
         k = e['key']; fv = os.path.join(OUT, k + '.mp4'); seg = os.path.join(OUT, '_long_parts', k + '_16x9.mp4')
         need_v = not have(fv); need_h = not ('--no-long' in a) and not have(seg) and not have(os.path.join(OUT, D['long_name']))

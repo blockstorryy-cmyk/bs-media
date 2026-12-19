@@ -63,7 +63,7 @@ def ensure_luts():
 # ---------------------------------------------------------------- render
 def render(blend, out=None, workers=None, preset=None, res=None, quality=False, frames=None, extra=()):
     blend = os.path.abspath(blend); out = out or os.path.join(os.path.dirname(blend), 'turbo_render')
-    workers = int(workers or CFG.get('workers', 2)); preset = preset or CFG.get('preset', 'turbo')
+    workers = int(workers or CFG.get('workers', 1)); preset = preset or CFG.get('preset', 'turbo')
     os.makedirs(out, exist_ok=True)
     if os.path.exists(os.path.join(out, 'master.mp4')): log('already rendered:', out); return out
     args = ['--out', out, '--preset', preset, '--chunk', str(CFG.get('chunk', 96))]

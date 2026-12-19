@@ -57,3 +57,15 @@ Gdy działa inny render Blendera, RENDER_DAY czeka i startuje sam (`--now` wymus
 ## Zgodność ze starym studio.py
 `python turbo\run_turbo.py render <ep>.blend --compat 2560` zapisuje `render1440\chunk_0000.mp4 + list.txt + ALL_DONE`
 (układ render_square.py, 2560²), więc dalsze kroki studio.py działają jak dotąd.
+
+## LOW-MEMORY (zawieszanie PC, 19.12)
+Przyczyna: 16-bitowe tekstury PNG (normal/rough z Poly Haven) Blender trzyma jako FLOAT (16 B/piksel). Stary „RAM guard”
+(`img.scale`) dodatkowo wczytywał każdą w pełnym rozmiarze i zostawiał ją jako float 1024² (16 MB CPU + float na GPU):
+500 tekstur ≈ 18,5 GB → zgadza się z obserwowanymi 19 GB, pełnym VRAM i zamarzniętym PC.
+Test tutaj (30 tekstur 4k/16-bit): bez limitu 9,8 GB, stary guard 2,6 GB, **v2 2,0 GB**, obraz identyczny (SSIM 0,999).
+Na prawdziwym GPU v2 to ~4 MB RAM + ~4 MB VRAM na teksturę (8-bit, 1024 px).
+
+`turbo\lowmem\render_fast.py` = zamiennik 1:1 dla `F:\BLOCK STORY\_render\render_fast.py` (te same tryby i wyjścia,
+render_all.ps1 / START_RENDER.bat działają bez zmian). Pierwszy odcinek zamienia tekstury przez ffmpeg (2–4 min,
+cache `F:\BLOCK STORY\_tex_cache`), kolejne biorą je z cache. Ta sama dieta jest w render_turbo / bench.
+Na 16 GB RAM TURBO używa 1 Blendera (bench testuje 2–3 tylko z `--try-parallel`).

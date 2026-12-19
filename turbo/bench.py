@@ -58,7 +58,7 @@ best = min(ok, key=lambda p: R[p]['spf'])
 print('=> preset: %s (%.2f s/frame, %.1fx faster than reference, SSIM %.4f)' % (best, R[best]['spf'], R['reference']['spf'] / R[best]['spf'], R[best]['ssim']), flush=True)
 # parallel workers: same frames split over k Blenders at once
 thr = {1: R[best]['spf']}
-for k in (2, 3):
+for k in ((2, 3) if '--try-parallel' in a else ()):     # only on PCs with RAM to spare (32 GB+): 2 Blenders = 2x RAM
     t = time.time(); ps = [bench(best, FR, 'par%d_%d' % (k, i)) for i in range(k)]
     rs = [result(p) for p in ps]
     thr[k] = max(sum(r['times']) for r in rs) / (len(FR) * k)        # wall time of the steady part per frame

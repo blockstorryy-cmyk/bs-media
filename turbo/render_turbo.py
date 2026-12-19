@@ -6,6 +6,7 @@
 import bpy, os, sys, glob, time, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import turbo.settings as TS
+import turbo.lowmem.texdiet as TD
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(n, d):
@@ -22,6 +23,7 @@ sc = bpy.context.scene
 if '--quality' in argv:                               # opt-in world/texture/animation upgrade (new series only)
     from turbo.quality import upgrade_all
     upgrade_all(sc)
+TD.run()                                              # 8-bit <=1024 px textures: fits 16 GB RAM / 8 GB VRAM
 P = TS.apply(sc, PRESET, **over)
 im = sc.render.image_settings
 try: im.media_type = 'VIDEO'
