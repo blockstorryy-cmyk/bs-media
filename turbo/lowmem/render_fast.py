@@ -20,10 +20,13 @@ except Exception as e: MW = None; print('memwatch not found (copy memwatch.py ne
 
 mode = (sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'full')
 sc = bpy.context.scene; r = sc.render; here = os.path.dirname(bpy.data.filepath)
-full = mode in ('full', 'full1080', 'land1080')
-out = os.environ.get('OUT_DIR') or os.path.join(here, 'frames_land' if mode == 'land1080' else ('frames' if full else 'preview')); os.makedirs(out, exist_ok=True)
+full = mode in ('full', 'full1080', 'land1080', 'turbo')   # turbo = TURBO pipeline: resolution from env RES (e.g. 1920x1920)
+out = os.environ.get('OUT_DIR') or os.path.join(here, {'land1080': 'frames_land', 'turbo': 'frames_turbo'}.get(mode, 'frames' if full else 'preview')); os.makedirs(out, exist_ok=True)
 if os.environ.get('FRAMES'): sc.frame_start, sc.frame_end = map(int, os.environ['FRAMES'].split('-'))   # e.g. FRAMES=1-1 for a memory test
-r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
+if mode == 'turbo':
+    if os.environ.get('RES'): r.resolution_x, r.resolution_y = map(int, os.environ['RES'].lower().split('x'))
+    r.resolution_percentage = 100
+else: r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
 sc.eevee.taa_render_samples = int(os.environ.get('TAA', 12)) if full else 8
 r.use_persistent_data = True
 try: bpy.context.preferences.system.gl_texture_limit = 'CLAMP_1024'
@@ -36,6 +39,44 @@ if mode == 'land1080':
     for cam in bpy.data.cameras: cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 30.0
 mk = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
 if mk: sc.camera = mk[0].camera
+if os.environ.get('CULL_JSON'):                          # shot culling: hide everything this group's cameras never see
+    import json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cull; cull.apply(sc, json.load(open(os.environ['CULL_JSON']))['groups'][int(os.environ['CULL_GROUP'])])
+    if mk: sc.camera = [m.camera for m in mk if m.frame <= sc.frame_start][-1] if any(m.frame <= sc.frame_start for m in mk) else mk[0].camera
+
+# ------------------------------------------------------------------ material dedup: identical node trees -> one material (one shader)
+def _mat_sig(m):
+    if not m.use_nodes or not m.node_tree: return None
+    nt = m.node_tree; parts = []
+    for n in sorted(nt.nodes, key=lambda n: n.name):
+        vals = []
+        for i in n.inputs:
+            if not i.is_linked and hasattr(i, 'default_value'):
+                v = i.default_value
+                try: v = tuple(round(x, 4) for x in v)
+                except TypeError: v = round(v, 4) if isinstance(v, float) else v
+                vals.append((i.identifier, v))
+        extra = (getattr(getattr(n, 'image', None), 'filepath', None), getattr(n, 'operation', None), getattr(n, 'blend_type', None),
+                 getattr(n, 'data_type', None), getattr(getattr(n, 'node_tree', None), 'name', None), getattr(n, 'uv_map', None),
+                 getattr(n, 'interpolation', None), getattr(n, 'projection', None))
+        parts.append((n.bl_idname, n.name, tuple(vals), extra))
+    links = sorted((l.from_node.name, l.from_socket.identifier, l.to_node.name, l.to_socket.identifier) for l in nt.links)
+    return hash((tuple(parts), tuple(links), m.blend_method if hasattr(m, 'blend_method') else '', tuple(m.diffuse_color)))
+if os.environ.get('MAT_DEDUP', '1') == '1':
+    seen = {}; remap = {}; n_used = len([m for m in bpy.data.materials if m.users])
+    for m in bpy.data.materials:
+        try: sg = _mat_sig(m)
+        except Exception: sg = None
+        if sg is None: continue
+        if sg in seen: remap[m] = seen[sg]
+        else: seen[sg] = m
+    nd = 0
+    for ob in sc.objects:
+        for sl in getattr(ob, 'material_slots', []):
+            if sl.material in remap:
+                try: sl.material = remap[sl.material]; nd += 1
+                except Exception: pass
+    print('MATERIAL DEDUP: %d materials -> %d unique (%d slots remapped)' % (n_used, len(seen), nd), flush=True)
 
 # ------------------------------------------------------------------ texture diet (no pixel is decoded in Blender)
 CAP = int(os.environ.get('TEX_CAP', 1024))              # textures on big surfaces (walls, floors, terrain, characters' clothes)
@@ -68,6 +109,7 @@ t0 = time.time(); os.makedirs(CACHE, exist_ok=True); jobs = {}; imgs = []
 # biggest object size each image is used on (materials -> objects; node groups count as used everywhere -> big)
 mat_size = {}
 for ob in sc.objects:
+    if ob.hide_render: continue
     d = max(ob.dimensions) if hasattr(ob, 'dimensions') else 0
     for sl in getattr(ob, 'material_slots', []):
         if sl.material: mat_size[sl.material] = max(mat_size.get(sl.material, 0), d)

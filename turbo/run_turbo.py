@@ -66,6 +66,8 @@ def render(blend, out=None, workers=None, preset=None, res=None, quality=False, 
     workers = int(workers or CFG.get('workers', 1)); preset = preset or CFG.get('preset', 'turbo')
     os.makedirs(out, exist_ok=True)
     if os.path.exists(os.path.join(out, 'master.mp4')): log('already rendered:', out); return out
+    if CFG.get('cull', True) and not quality and not frames:      # 16 GB PCs: shot-culled render (one set per Blender)
+        return render_cull(blend, out, preset, res)
     args = ['--out', out, '--preset', preset, '--chunk', str(CFG.get('chunk', 96))]
     if quality: args.append('--quality')
     if frames: args += ['--frames', frames]
@@ -97,6 +99,24 @@ def render(blend, out=None, workers=None, preset=None, res=None, quality=False, 
     os.replace(os.path.join(out, 'master.tmp.mp4'), os.path.join(out, 'master.mp4'))
     for f in glob.glob(os.path.join(out, 'chunk_*')): os.remove(f)
     return out
+
+
+def render_cull(blend, out, preset, res=None):
+    """lowmem path: run_cull.py renders PNG frames group by group (each Blender only loads what its shots see,
+    killed at MEM_LIMIT_GB instead of freezing the PC), then the frames become a near-lossless master.mp4"""
+    env = dict(os.environ, TURBO_PRESET=preset, TURBO_HOME=os.path.dirname(HERE))
+    if res: env['RES'] = res
+    t0 = time.time()
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'lowmem', 'run_cull.py'), blend, 'turbo'], env=env, creationflags=NOWIN)
+    fr = os.path.join(os.path.dirname(blend), 'frames_turbo')
+    if r.returncode != 0: raise SystemExit('render failed (see render_turbo.log / run_cull output next to the blend); rerun to resume')
+    n = len(glob.glob(os.path.join(fr, 'f_*.png'))); log('cull render: %d frames in %.1f min' % (n, (time.time() - t0) / 60))
+    os.makedirs(out, exist_ok=True)
+    first = min(int(os.path.basename(p)[2:-4]) for p in glob.glob(os.path.join(fr, 'f_*.png')))
+    run([ffmpeg(), '-v', 'error', '-y', '-framerate', str(CFG.get('fps', 24)), '-start_number', str(first), '-i', os.path.join(fr, 'f_%04d.png'),
+         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-pix_fmt', 'yuv420p', os.path.join(out, 'master.tmp.mp4')])
+    os.replace(os.path.join(out, 'master.tmp.mp4'), os.path.join(out, 'master.mp4'))
+    shutil.rmtree(fr, ignore_errors=True); return out
 
 
 def compat_square(out, size=2560):
