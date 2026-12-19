@@ -4,7 +4,7 @@
 from . import materials, scatter, life
 
 
-def upgrade_all(sc=None, textures=True, ground=True, handheld=True, sway=True, flicker=True, dust_boxes=(), library=None, density=110.0):
+def upgrade_all(sc=None, textures=True, ground=True, handheld=True, sway=True, flicker=True, dust_boxes=(), library=None, density=40.0):
     import bpy
     sc = sc or bpy.context.scene; rep = {}
     if textures: rep['materials'] = materials.upgrade(sc)

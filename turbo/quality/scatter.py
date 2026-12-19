@@ -119,7 +119,24 @@ def targets(sc):
     return out
 
 
-def fill(sc=None, objs=None, density=110.0, library=None):
+def up_area(ob, max_slope=.75):
+    """world-space area of the upward-facing faces (what the scatter can cover)"""
+    M = ob.matrix_world; N3 = M.to_3x3().inverted_safe().transposed(); a = 0.0
+    for p in ob.data.polygons:
+        n = (N3 @ p.normal)
+        if n.length and n.normalized().z > max_slope:
+            v = [M @ ob.data.vertices[i].co for i in p.vertices]
+            for k in range(1, len(v) - 1): a += ((v[k] - v[0]).cross(v[k + 1] - v[0])).length / 2
+    return a
+
+
+MAX_TOTAL = 60000          # instances in the whole scene (each is cheap, millions are not: 22 GB on a 150x150 m square)
+MAX_PER_OBJECT = 25000
+
+
+def fill(sc=None, objs=None, density=40.0, library=None, max_total=MAX_TOTAL, max_per_object=MAX_PER_OBJECT):
+    """density = tufts per m2 (capped so no object gets more than max_per_object and the scene no more than max_total).
+    Big plazas therefore get a sparser cover; put extra density only where the camera looks (objs=[...], density=...)."""
     sc = sc or bpy.context.scene; coll = kit()
     if library:
         lc = bpy.data.collections.get('SCATTER_LIB') or bpy.data.collections.new('SCATTER_LIB')
@@ -130,10 +147,21 @@ def fill(sc=None, objs=None, density=110.0, library=None):
         for o in coll.objects:
             if o.name not in lc.objects: lc.objects.link(o)
         coll = lc
-    n = 0
-    for i, ob in enumerate(objs or targets(sc)):
+    n = 0; T = list(objs or targets(sc)); areas = {ob.name: up_area(ob) for ob in T}
+    dens = {}
+    for ob in T:                                          # per object: never more than max_per_object instances
+        a = areas[ob.name]; d = min(density, max_per_object / a) if a > 0 else 0
+        if d < 2.0: print('quality.scatter: skip %s (%.0f m2 too big for a dense cover, would be %.1f/m2)' % (ob.name, a, d)); continue
+        dens[ob.name] = d
+    tot = sum(areas[k] * d for k, d in dens.items())
+    if tot > max_total:                                   # whole scene budget
+        for k in dens: dens[k] *= max_total / tot
+    for i, ob in enumerate(T):
+        if ob.name not in dens or dens[ob.name] < 2.0: continue
+        a = areas[ob.name]; d = dens[ob.name]
+        print('quality.scatter: %s %.0f m2 -> %.0f/m2 (~%d instances)' % (ob.name, a, d, a * d))
         if bpy.data.objects.get('SCATTER_' + ob.name): continue
         holder = bpy.data.objects.new('SCATTER_' + ob.name, bpy.data.meshes.new('SCATTER_' + ob.name)); sc.collection.objects.link(holder)
         holder['no_scatter'] = 1                              # identity transform: instances keep real size, density is per m2
-        md = holder.modifiers.new('TURBO_SCATTER', 'NODES'); md.node_group = _gn('TURBO_SCATTER_%s' % ob.name, coll, density, 7 + i, ob); n += 1
+        md = holder.modifiers.new('TURBO_SCATTER', 'NODES'); md.node_group = _gn('TURBO_SCATTER_%s' % ob.name, coll, d, 7 + i, ob); n += 1
     print('quality.scatter: ground cover on %d objects' % n); return n
