@@ -13,6 +13,10 @@
 # Env: TEX_CAP=1024 (px), TAA=12 (samples), TURBO_PRESET=fast100|balanced|... (optional turbo.settings preset)
 import bpy, os, sys, hashlib, shutil, subprocess, time
 from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.environ.get('TURBO_LOWMEM', r'F:\BLOCK STORY\_turbo\turbo\lowmem')); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:                       # watchdog: stop Blender at MEM_LIMIT_GB (default 13 of 16) instead of freezing the whole PC
+    import memwatch as MW; MW.start(float(os.environ.get('MEM_LIMIT_GB', 13)), lambda m: print(m, flush=True))
+except Exception as e: MW = None; print('memwatch not found (copy memwatch.py next to render_fast.py)', e)
 
 mode = (sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'full')
 sc = bpy.context.scene; r = sc.render; here = os.path.dirname(bpy.data.filepath)
@@ -80,6 +84,10 @@ if os.environ.get('TURBO_PRESET'):
     sys.path.insert(0, os.environ.get('TURBO_HOME', r'F:\BLOCK STORY\_turbo'))
     import turbo.settings as TS; TS.apply(sc, os.environ['TURBO_PRESET'], pct=100)
     sc.render.resolution_percentage = 100
+if os.environ.get('SIMPLIFY_SUBDIV'):   # cap subdivision render levels / hair children (memory)
+    r.use_simplify = True; r.simplify_subdivision_render = int(os.environ['SIMPLIFY_SUBDIV']); r.simplify_child_particles_render = float(os.environ.get('SIMPLIFY_CHILD', .5))
+    print('SIMPLIFY render subdiv <=', r.simplify_subdivision_render, flush=True)
+if MW: MW.stage('render', lambda m: print(m, flush=True))
 print('FAST render v2', mode, sc.frame_start, sc.frame_end, flush=True)
 bpy.ops.render.render(animation=True)
 print('=== RENDER DONE ===', flush=True)
