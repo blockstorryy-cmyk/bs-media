@@ -37,7 +37,14 @@ function Do-Key($k, $mode) {
   Get-ChildItem $fd0 -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq 0 } | ForEach-Object { Remove-Item $_.FullName -Force; Log "removed empty frame $k\$($_.Name)" }
   # SHOT CULLING (2026-12-19): one Blender per group of shots, each loads only the set its cameras see; watched from
   # outside and killed at MEM_LIMIT_GB (default 13) instead of freezing the PC. Same frames\ output as before.
+  # FAST=1: every 2nd frame at half size + lighter preset, then RIFE in-betweens + Real-ESRGAN upscale (fast_post.py)
+  if ($env:FAST -eq '1') { $env:STEP = '2'; $env:RES_SCALE = '0.5'; if (-not $env:TURBO_PRESET) { $env:TURBO_PRESET = 'lean100' } }
   & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"
+  if ($env:FAST -eq '1') {
+    $wh = if ($land) { '1920x1080' } else { '1080x1920' }
+    & python (Join-Path (Split-Path $CULL) 'fast_post.py') "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })" $wh *>> "$R\$k\run_cull_$mode.log"
+    Log "fast_post $k $mode exit $LASTEXITCODE"
+  }
   Log "run_cull $k $mode exit $LASTEXITCODE (details: $k\run_cull_$mode.log)"
   $fd = if ($land) { 'frames_land' } else { 'frames' }
   $need = [math]::Floor($aud * 24) - 12

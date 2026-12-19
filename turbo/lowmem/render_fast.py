@@ -178,5 +178,25 @@ if os.environ.get('SIMPLIFY_SUBDIV'):   # cap subdivision render levels / hair c
     print('SIMPLIFY render subdiv <=', r.simplify_subdivision_render, flush=True)
 if MW: MW.stage('render', lambda m: print(m, flush=True))
 print('FAST render v2', mode, sc.frame_start, sc.frame_end, flush=True)
-bpy.ops.render.render(animation=True)
+# FAST mode: RES_SCALE=0.5 renders at half size (Real-ESRGAN brings it back to full size in fast_post.py),
+# STEP=2 renders every other frame of every shot (+ each shot's last frame); RIFE fills the gaps, never across a cut.
+SCALE = float(os.environ.get('RES_SCALE', 1)); STEP = int(os.environ.get('STEP', 1))
+if SCALE < 1: r.resolution_percentage = max(10, int(round(100 * SCALE)))
+mk2 = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
+F0, F1 = sc.frame_start, sc.frame_end
+cuts = sorted({F0} | {m.frame for m in mk2 if F0 < m.frame <= F1})
+shots_ = [(a, (cuts[i + 1] - 1) if i + 1 < len(cuts) else F1) for i, a in enumerate(cuts)]
+import json as _j
+_j.dump(dict(shots=shots_, step=STEP, scale=SCALE, size=[r.resolution_x, r.resolution_y]),
+        open(os.path.join(out, 'shots_%d_%d.json' % (F0, F1)), 'w'))
+if STEP <= 1:
+    bpy.ops.render.render(animation=True)
+else:
+    for a, b in shots_:
+        k = (b - a) // STEP
+        sc.frame_start, sc.frame_end, sc.frame_step = a, a + k * STEP, STEP
+        bpy.ops.render.render(animation=True)
+        if a + k * STEP != b:
+            sc.frame_start = sc.frame_end = b; sc.frame_step = 1; bpy.ops.render.render(animation=True)
+    sc.frame_start, sc.frame_end, sc.frame_step = F0, F1, 1
 print('=== RENDER DONE ===', flush=True)
