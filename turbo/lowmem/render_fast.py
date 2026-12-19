@@ -165,6 +165,14 @@ if os.environ.get('TURBO_PRESET'):
     sys.path.insert(0, os.environ.get('TURBO_HOME', r'F:\BLOCK STORY\_turbo'))
     import turbo.settings as TS; TS.apply(sc, os.environ['TURBO_PRESET'], pct=100)
     sc.render.resolution_percentage = 100
+# memory experiments / switches (MEMTEST2 measures each): MBLUR=0 (motion blur keeps prev+next geometry = up to 3x mesh
+# memory), NO_VOLUME=1 (world fog off), NO_RT=1 (ray tracing buffers off), SHADOW_POOL=256
+if os.environ.get('MBLUR') == '0': r.use_motion_blur = False; print('LOWMEM: motion blur off', flush=True)
+if os.environ.get('NO_RT') == '1': _s(ee, 'use_raytracing', False); print('LOWMEM: ray tracing off', flush=True)
+if os.environ.get('NO_VOLUME') == '1' and sc.world and sc.world.use_nodes:
+    for l in list(sc.world.node_tree.links):
+        if l.to_socket.name == 'Volume': sc.world.node_tree.links.remove(l)
+    print('LOWMEM: world volume off', flush=True)
 if os.environ.get('SIMPLIFY_SUBDIV'):   # cap subdivision render levels / hair children (memory)
     r.use_simplify = True; r.simplify_subdivision_render = int(os.environ['SIMPLIFY_SUBDIV']); r.simplify_child_particles_render = float(os.environ.get('SIMPLIFY_CHILD', .5))
     print('SIMPLIFY render subdiv <=', r.simplify_subdivision_render, flush=True)
