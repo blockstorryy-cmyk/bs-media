@@ -15,7 +15,8 @@ URL = {'rife': 'https://github.com/nihui/rife-ncnn-vulkan/releases/download/2022
 EXE = {'rife': 'rife-ncnn-vulkan', 'esr': 'realesrgan-ncnn-vulkan'}
 FF = shutil.which('ffmpeg') or 'ffmpeg'
 FP = shutil.which('ffprobe') or (FF[:-6] + 'ffprobe' + FF[-4:] if FF.lower().endswith('ffmpeg.exe') else 'ffprobe')
-AIPY = os.environ.get('AI_PY') or os.path.join(TOOLS, 'aienv', 'Scripts' if WIN else 'bin', 'python.exe' if WIN else 'python')
+_py = lambda d: os.path.join(d, 'Scripts' if WIN else 'bin', 'python.exe' if WIN else 'python')
+AIPY = os.environ.get('AI_PY') or next((p for p in (_py(os.path.join(TOOLS, 'aienv')), _py(os.path.join(os.path.dirname(TOOLS), 'venv312'))) if os.path.exists(p)), _py(os.path.join(TOOLS, 'aienv')))
 AIT = os.path.join(HERE, 'ai_torch.py')
 BACKEND = os.environ.get('AI_BACKEND') or ('torch' if os.path.exists(AIPY) else 'none')
 GPU = os.environ.get('NCNN_GPU', '0')        # -1 = CPU (slow, but immune to driver problems)
