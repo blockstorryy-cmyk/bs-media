@@ -15,6 +15,7 @@ PRESETS = {
     'reference': dict(pct=100, taa=12, vtile='2', vsamp=64, srays=3, ssteps=12, rt='1', gi='1', mblur=True, rt_on=True),
     'quality':   dict(pct=100, taa=10, vtile='4', vsamp=48, srays=2, ssteps=10, rt='2', gi='2', mblur=True, rt_on=True),
     'fast100':   dict(pct=100, taa=8,  vtile='4', vsamp=32, srays=2, ssteps=8,  rt='2', gi='2', mblur=True, rt_on=True),
+    'lean100':   dict(pct=100, taa=6,  vtile='8', vsamp=32, srays=1, ssteps=6,  rt='2', gi='2', mblur=True, rt_on=True),
     'balanced':  dict(pct=85,  taa=8,  vtile='4', vsamp=32, srays=2, ssteps=8,  rt='2', gi='2', mblur=True, rt_on=True),
     'turbo':     dict(pct=75,  taa=8,  vtile='4', vsamp=32, srays=2, ssteps=8,  rt='2', gi='2', mblur=True, rt_on=True),
     'ultra_fast':dict(pct=67,  taa=6,  vtile='8', vsamp=24, srays=1, ssteps=6,  rt='2', gi='4', mblur=True, rt_on=True),
