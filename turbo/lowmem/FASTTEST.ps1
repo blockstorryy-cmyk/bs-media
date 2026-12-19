@@ -5,26 +5,27 @@
 param([string]$Blend)
 $BL = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; $RF = Join-Path $PSScriptRoot 'render_fast.py'
 $cj = Join-Path (Split-Path $Blend) 'cull_full1080.json'
-$g = (Get-Content $cj -Raw | ConvertFrom-Json).groups[0]; $a = [int]$g.frames[0] + 5; $b = [math]::Min($a + 95, [int]$g.frames[1])
-$OUT = Join-Path $PSScriptRoot 'FASTTEST_RESULT.txt'; "FASTTEST $Blend frames $a-$b  $(Get-Date)" | Set-Content $OUT
+$g = (Get-Content $cj -Raw | ConvertFrom-Json).groups[0]; $F0 = [int]$g.frames[0] + 5; $F1 = [math]::Min($F0 + 95, [int]$g.frames[1])
+$OUT = Join-Path $PSScriptRoot 'FASTTEST_RESULT.txt'; "FASTTEST $Blend frames $F0-$F1  $(Get-Date)" | Set-Content $OUT
 function Go($name, $dir, $envs) {
   Remove-Item $dir -Recurse -Force -EA SilentlyContinue
   foreach ($k in 'STEP', 'RES_SCALE', 'TURBO_PRESET') { Remove-Item "env:$k" -EA SilentlyContinue }
   foreach ($k in $envs.Keys) { Set-Item "env:$k" $envs[$k] }
-  $env:CULL_JSON = $cj; $env:CULL_GROUP = '0'; $env:OUT_DIR = $dir; $env:FRAMES = "$a-$b"; $env:MEM_LIMIT_GB = '99'
+  $env:CULL_JSON = $cj; $env:CULL_GROUP = '0'; $env:OUT_DIR = $dir; $env:FRAMES = "$F0-$F1"; $env:MEM_LIMIT_GB = '99'
   $t0 = Get-Date
   $p = Start-Process -FilePath $BL -ArgumentList @('-b', "`"$Blend`"", '--disable-autoexec', '-P', "`"$RF`"", '--', 'full1080') -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $env:TEMP "fasttest_$name.txt")
   $peak = 0; while (-not $p.HasExited) { Start-Sleep -Milliseconds 500; $p.Refresh(); try { if ($p.PrivateMemorySize64 -gt $peak) { $peak = $p.PrivateMemorySize64 } } catch {}; if ($peak -gt 13GB) { Stop-Process -Id $p.Id -Force; break } }
   $tr = ((Get-Date) - $t0).TotalSeconds; $tp = 0
   if ($envs.STEP) { $t1 = Get-Date; & python (Join-Path $PSScriptRoot 'fast_post.py') $dir 1080x1920; $tp = ((Get-Date) - $t1).TotalSeconds }
-  $n = $b - $a + 1
+  $n = $F1 - $F0 + 1
   $line = "{0,-8} render {1,6:N0} s + post {2,4:N0} s = {3,5:N2} s/frame (incl. Blender start), peak {4,4:N1} GB" -f $name, $tr, $tp, (($tr + $tp) / $n), ($peak / 1GB)
   Write-Host $line; Add-Content $OUT $line
 }
-$A = Join-Path $env:TEMP 'fasttest_current'; $B = Join-Path $env:TEMP 'fasttest_fast'
-Go 'current' $A @{}
-Go 'FAST' $B @{ STEP = '2'; RES_SCALE = '0.5'; TURBO_PRESET = 'lean100' }
+# NOTE: PowerShell variables are case-insensitive ($A == $a), so the folders get their own names
+$DirCur = Join-Path $env:TEMP 'fasttest_current'; $DirFast = Join-Path $env:TEMP 'fasttest_fast'
+Go 'current' $DirCur @{}
+Go 'FAST' $DirFast @{ STEP = '2'; RES_SCALE = '0.5'; TURBO_PRESET = 'lean100' }
 Remove-Item env:CULL_JSON, env:CULL_GROUP, env:FRAMES, env:OUT_DIR, env:STEP, env:RES_SCALE, env:TURBO_PRESET -EA SilentlyContinue
 $sbs = Join-Path $PSScriptRoot 'FASTTEST_side_by_side.mp4'
-ffmpeg -v error -y -framerate 24 -start_number $a -i "$A\f_%04d.png" -framerate 24 -start_number $a -i "$B\f_%04d.png" -filter_complex "[0][1]hstack,scale=1440:-2" -c:v libx264 -crf 18 -pix_fmt yuv420p $sbs
+ffmpeg -v error -y -framerate 24 -start_number $F0 -i "$DirCur\f_%04d.png" -framerate 24 -start_number $F0 -i "$DirFast\f_%04d.png" -filter_complex "[0][1]hstack,scale=1440:-2" -c:v libx264 -crf 18 -pix_fmt yuv420p $sbs
 Write-Host "`nwynik: $OUT`nporownanie (lewo = teraz, prawo = FAST): $sbs"
