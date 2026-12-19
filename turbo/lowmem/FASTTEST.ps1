@@ -16,7 +16,15 @@ function Go($name, $dir, $envs) {
   $p = Start-Process -FilePath $BL -ArgumentList @('-b', "`"$Blend`"", '--disable-autoexec', '-P', "`"$RF`"", '--', 'full1080') -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $env:TEMP "fasttest_$name.txt")
   $peak = 0; while (-not $p.HasExited) { Start-Sleep -Milliseconds 500; $p.Refresh(); try { if ($p.PrivateMemorySize64 -gt $peak) { $peak = $p.PrivateMemorySize64 } } catch {}; if ($peak -gt 13GB) { Stop-Process -Id $p.Id -Force; break } }
   $tr = ((Get-Date) - $t0).TotalSeconds; $tp = 0
-  if ($envs.STEP) { $t1 = Get-Date; & python (Join-Path $PSScriptRoot 'fast_post.py') $dir 1080x1920; $tp = ((Get-Date) - $t1).TotalSeconds }
+  if ($envs.STEP) {
+    $t1 = Get-Date; & python (Join-Path $PSScriptRoot 'fast_post.py') $dir 1080x1920
+    if ($LASTEXITCODE -eq 2) {   # RIFE unusable: render the in-betweens (half size), then upscale
+      Write-Host 'RIFE unusable -> rendering in-betweens'; $env:STEP = '1'
+      $p2 = Start-Process -FilePath $BL -ArgumentList @('-b', "`"$Blend`"", '--disable-autoexec', '-P', "`"$RF`"", '--', 'full1080') -PassThru -NoNewWindow -Wait -RedirectStandardOutput (Join-Path $env:TEMP "fasttest_${name}_2.txt")
+      & python (Join-Path $PSScriptRoot 'fast_post.py') $dir 1080x1920
+    }
+    $tp = ((Get-Date) - $t1).TotalSeconds
+  }
   $n = $F1 - $F0 + 1
   $line = "{0,-8} render {1,6:N0} s + post {2,4:N0} s = {3,5:N2} s/frame (incl. Blender start), peak {4,4:N1} GB" -f $name, $tr, $tp, (($tr + $tp) / $n), ($peak / 1GB)
   Write-Host $line; Add-Content $OUT $line

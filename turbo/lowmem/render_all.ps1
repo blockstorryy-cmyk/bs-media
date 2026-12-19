@@ -42,7 +42,13 @@ function Do-Key($k, $mode) {
   & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"
   if ($env:FAST -eq '1') {
     $wh = if ($land) { '1920x1080' } else { '1080x1920' }
-    & python (Join-Path (Split-Path $CULL) 'fast_post.py') "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })" $wh *>> "$R\$k\run_cull_$mode.log"
+    $fdir = "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })"
+    & python (Join-Path (Split-Path $CULL) 'fast_post.py') $fdir $wh *>> "$R\$k\run_cull_$mode.log"
+    if ($LASTEXITCODE -eq 2) {   # RIFE not usable on this GPU/driver: render the in-between frames too (still half size), then upscale
+      Log "RIFE unusable -> rendering in-betweens for $k $mode"
+      $env:STEP = '1'; & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"; $env:STEP = '2'
+      & python (Join-Path (Split-Path $CULL) 'fast_post.py') $fdir $wh *>> "$R\$k\run_cull_$mode.log"
+    }
     Log "fast_post $k $mode exit $LASTEXITCODE"
     # quality gate: each shot vs one real full-quality frame; shots below MIN_SSIM are re-rendered the normal way
     & python (Join-Path (Split-Path $CULL) 'qc_fast.py') "$R\$k\$k.blend" $mode "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })" *>> "$R\$k\run_cull_$mode.log"
