@@ -44,6 +44,9 @@ function Do-Key($k, $mode) {
     $wh = if ($land) { '1920x1080' } else { '1080x1920' }
     & python (Join-Path (Split-Path $CULL) 'fast_post.py') "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })" $wh *>> "$R\$k\run_cull_$mode.log"
     Log "fast_post $k $mode exit $LASTEXITCODE"
+    # quality gate: each shot vs one real full-quality frame; shots below MIN_SSIM are re-rendered the normal way
+    & python (Join-Path (Split-Path $CULL) 'qc_fast.py') "$R\$k\$k.blend" $mode "$R\$k\$(if ($land) { 'frames_land' } else { 'frames' })" *>> "$R\$k\run_cull_$mode.log"
+    Log "qc_fast $k $mode exit $LASTEXITCODE (report: $k\qc_fast_$mode.txt)"
   }
   Log "run_cull $k $mode exit $LASTEXITCODE (details: $k\run_cull_$mode.log)"
   $fd = if ($land) { 'frames_land' } else { 'frames' }

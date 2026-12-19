@@ -42,6 +42,7 @@ if mk: sc.camera = mk[0].camera
 if os.environ.get('CULL_JSON'):                          # shot culling: hide everything this group's cameras never see
     import json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import cull; cull.apply(sc, json.load(open(os.environ['CULL_JSON']))['groups'][int(os.environ['CULL_GROUP'])])
+    if os.environ.get('FRAMES'): sc.frame_start, sc.frame_end = map(int, os.environ['FRAMES'].split('-'))   # FRAMES wins over the group range
     if mk: sc.camera = [m.camera for m in mk if m.frame <= sc.frame_start][-1] if any(m.frame <= sc.frame_start for m in mk) else mk[0].camera
 
 # ------------------------------------------------------------------ material dedup: identical node trees -> one material (one shader)
@@ -189,7 +190,11 @@ shots_ = [(a, (cuts[i + 1] - 1) if i + 1 < len(cuts) else F1) for i, a in enumer
 import json as _j
 _j.dump(dict(shots=shots_, step=STEP, scale=SCALE, size=[r.resolution_x, r.resolution_y]),
         open(os.path.join(out, 'shots_%d_%d.json' % (F0, F1)), 'w'))
-if STEP <= 1:
+if os.environ.get('QC_FRAMES'):                          # quality-gate reference stills at full size, full settings
+    for f in [int(x) for x in os.environ['QC_FRAMES'].split(',') if x]:
+        sc.frame_start = sc.frame_end = f; sc.frame_step = 1; bpy.ops.render.render(animation=True)
+    sc.frame_start, sc.frame_end = F0, F1
+elif STEP <= 1:
     bpy.ops.render.render(animation=True)
 else:
     for a, b in shots_:
