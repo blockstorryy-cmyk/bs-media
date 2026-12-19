@@ -8,7 +8,8 @@ $LOG  = "F:\BLOCK STORY\render_log.txt"
 $O307 = "F:\BLOCK STORY\HORROR\3-07"
 $OBS  = "F:\BLOCK STORY\HORROR\Babysitter Rules"
 $TMP  = "E:\BLOCK STORY\HORROR_V2_dl\_finals_tmp"
-$SKIP = @()      # keys left out after QC (filled in by Claude before handing over)
+$SKIP = @()
+$MEMLIM = $(if ($env:MEM_LIMIT_GB) { [double]$env:MEM_LIMIT_GB * 1GB } else { 13GB })   # 16 GB PC: stop Blender before Windows freezes      # keys left out after QC (filled in by Claude before handing over)
 New-Item -ItemType Directory -Force $O307, $OBS, $TMP | Out-Null
 # Log must NOT write to the pipeline: inside Do-Key that output became part of the return value (failed keys looked "done", Concat got log lines as file names)
 function Log($m) { $s = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m"; Write-Host $s; Add-Content -Path $LOG -Value $s }
@@ -33,7 +34,17 @@ function Do-Key($k, $mode) {
   # an interrupted render leaves 0-byte placeholder PNGs (use_placeholder) that Blender then skips and ffmpeg stops at -> remove them first
   $fd0 = "$R\$k\" + $(if ($land) { 'frames_land' } else { 'frames' })
   Get-ChildItem $fd0 -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq 0 } | ForEach-Object { Remove-Item $_.FullName -Force; Log "removed empty frame $k\$($_.Name)" }
-  & $BL -b "$k.blend" --disable-autoexec -P render_fast.py -- $mode *> "$R\$k\render_$mode.log"
+  # Blender runs watched from OUTSIDE: killed at $MEMLIM private memory instead of freezing the PC (in-Blender watchdog can't see GPU-driver memory)
+  $ba = @(); if ($env:GPU_BACKEND) { $ba += '--gpu-backend', $env:GPU_BACKEND }
+  $ba += '-b', "`"$k.blend`"", '--disable-autoexec', '-P', 'render_fast.py', '--', $mode
+  $bp = Start-Process -FilePath $BL -ArgumentList $ba -PassThru -NoNewWindow -WorkingDirectory "$R\$k" -RedirectStandardOutput "$R\$k\render_$mode.log" -RedirectStandardError "$R\$k\render_${mode}_err.log"
+  $peak = 0
+  while (-not $bp.HasExited) {
+    Start-Sleep -Seconds 2; $bp.Refresh()
+    try { if ($bp.PrivateMemorySize64 -gt $peak) { $peak = $bp.PrivateMemorySize64 } } catch {}
+    if ($peak -gt $MEMLIM) { Stop-Process -Id $bp.Id -Force; Log "KILLED $k $mode at $([math]::Round($peak/1GB,1)) GB (memory guard) - PC protected"; break }
+  }
+  Log "blender $k $mode finished, peak $([math]::Round($peak/1GB,1)) GB"
   $fd = if ($land) { 'frames_land' } else { 'frames' }
   $need = [math]::Floor($aud * 24) - 12
   $have = @(Get-ChildItem "$R\$k\$fd" -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 }).Count

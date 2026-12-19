@@ -10,8 +10,11 @@ def private_gb():
                         ('WorkingSetSize', ctypes.c_size_t), ('QuotaPeakPagedPoolUsage', ctypes.c_size_t), ('QuotaPagedPoolUsage', ctypes.c_size_t),
                         ('QuotaPeakNonPagedPoolUsage', ctypes.c_size_t), ('QuotaNonPagedPoolUsage', ctypes.c_size_t),
                         ('PagefileUsage', ctypes.c_size_t), ('PeakPagefileUsage', ctypes.c_size_t), ('PrivateUsage', ctypes.c_size_t)]
-        c = PMC(); c.cb = ctypes.sizeof(PMC)
-        ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)
+        c = PMC(); c.cb = ctypes.sizeof(PMC); k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        k32.GetCurrentProcess.restype = ctypes.c_void_p                      # 64-bit pseudo handle (default int truncated it -> 0.00 GB)
+        fn = getattr(k32, 'K32GetProcessMemoryInfo', None) or ctypes.WinDLL('psapi').GetProcessMemoryInfo
+        fn.argtypes = [ctypes.c_void_p, ctypes.POINTER(PMC), ctypes.c_ulong]; fn.restype = ctypes.c_int
+        fn(k32.GetCurrentProcess(), ctypes.byref(c), c.cb)
         return c.PrivateUsage / 2 ** 30
     try:
         for l in open('/proc/self/status'):

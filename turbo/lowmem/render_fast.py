@@ -21,7 +21,8 @@ except Exception as e: MW = None; print('memwatch not found (copy memwatch.py ne
 mode = (sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'full')
 sc = bpy.context.scene; r = sc.render; here = os.path.dirname(bpy.data.filepath)
 full = mode in ('full', 'full1080', 'land1080')
-out = os.path.join(here, 'frames_land' if mode == 'land1080' else ('frames' if full else 'preview')); os.makedirs(out, exist_ok=True)
+out = os.environ.get('OUT_DIR') or os.path.join(here, 'frames_land' if mode == 'land1080' else ('frames' if full else 'preview')); os.makedirs(out, exist_ok=True)
+if os.environ.get('FRAMES'): sc.frame_start, sc.frame_end = map(int, os.environ['FRAMES'].split('-'))   # e.g. FRAMES=1-1 for a memory test
 r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
 sc.eevee.taa_render_samples = int(os.environ.get('TAA', 12)) if full else 8
 r.use_persistent_data = True
@@ -37,21 +38,23 @@ mk = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
 if mk: sc.camera = mk[0].camera
 
 # ------------------------------------------------------------------ texture diet (no pixel is decoded in Blender)
-CAP = int(os.environ.get('TEX_CAP', 1024))
+CAP = int(os.environ.get('TEX_CAP', 1024))              # textures on big surfaces (walls, floors, terrain, characters' clothes)
+CAP_SMALL = int(os.environ.get('TEX_CAP_SMALL', 512))   # textures used only by small props (< 1.5 m): never fill the frame at 1080p
+BIG = float(os.environ.get('TEX_BIG_M', 1.5))
 CACHE = os.environ.get('TEX_CACHE') or (r'F:\BLOCK STORY\_tex_cache' if os.path.isdir('F:\\') else os.path.join(os.path.dirname(here), '_tex_cache'))
 FF = shutil.which('ffmpeg') or 'ffmpeg'
 KEEP = ('.exr', '.hdr')
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 
 
-def diet_path(src):
-    st = os.stat(src); key = hashlib.md5(('%s|%d|%d|%d' % (os.path.normcase(src), st.st_size, int(st.st_mtime), CAP)).encode()).hexdigest()[:16]
+def diet_path(src, cap):
+    st = os.stat(src); key = hashlib.md5(('%s|%d|%d|%d' % (os.path.normcase(src), st.st_size, int(st.st_mtime), cap)).encode()).hexdigest()[:16]
     ext = '.jpg' if src.lower().endswith(('.jpg', '.jpeg')) else '.png'
     return os.path.join(CACHE, '%s_%s%s' % (os.path.splitext(os.path.basename(src))[0][:40], key, ext))
 
 
 def convert(job):
-    src, dst = job
+    src, (dst, CAP) = job
     if os.path.exists(dst) and os.path.getsize(dst) > 0: return 'cached'
     sc_ = "scale='if(gte(iw,ih),min(iw,%d),-2)':'if(gte(iw,ih),-2,min(ih,%d))':flags=lanczos" % (CAP, CAP)
     enc = ['-q:v', '2', '-pix_fmt', 'yuvj444p'] if dst.endswith('.jpg') else ['-pix_fmt', 'rgba', '-compression_level', '3']
@@ -62,23 +65,59 @@ def convert(job):
 
 
 t0 = time.time(); os.makedirs(CACHE, exist_ok=True); jobs = {}; imgs = []
+# biggest object size each image is used on (materials -> objects; node groups count as used everywhere -> big)
+mat_size = {}
+for ob in sc.objects:
+    d = max(ob.dimensions) if hasattr(ob, 'dimensions') else 0
+    for sl in getattr(ob, 'material_slots', []):
+        if sl.material: mat_size[sl.material] = max(mat_size.get(sl.material, 0), d)
+img_size = {}
+for m, d in mat_size.items():
+    if m.use_nodes:
+        for nd in m.node_tree.nodes:
+            im = getattr(nd, 'image', None)
+            if im is not None: img_size[im.name] = max(img_size.get(im.name, 0), d)
+            if nd.bl_idname == 'ShaderNodeGroup' and nd.node_tree:
+                for n2 in nd.node_tree.nodes:
+                    if getattr(n2, 'image', None) is not None: img_size[n2.image.name] = 99
 for img in bpy.data.images:
     if img.source != 'FILE' or img.packed_file is not None or not img.filepath: continue
     src = os.path.normpath(bpy.path.abspath(img.filepath, library=img.library))
     if src.lower().endswith(KEEP) or not os.path.exists(src) or src.startswith(os.path.normpath(CACHE)): continue
-    dst = diet_path(src); jobs[src] = dst; imgs.append((img, dst))
+    cap = CAP if img_size.get(img.name, 99) >= BIG else CAP_SMALL
+    if src in jobs and jobs[src][1] >= cap: dst = jobs[src][0]
+    else: dst = diet_path(src, cap); jobs[src] = (dst, cap)
+    imgs.append((img, dst))
 res = list(ThreadPoolExecutor(6).map(convert, jobs.items()))
 fails = {s for (s, d), x in zip(jobs.items(), res) if x.startswith('FAIL')}
+faildst = {jobs[s][0] for s in fails}
 n = 0
 for img, dst in imgs:
-    if os.path.exists(dst) and dst not in {jobs[s] for s in fails}:
+    if os.path.exists(dst) and dst not in faildst:
         try:
             if img.library is None: img.filepath = dst
             else: img.filepath_raw = dst                           # linked image: change only the load path
             n += 1
         except Exception as e: print('diet: keep', img.name, e)
-print('TEXTURE DIET: %d images -> 8-bit <=%d px (%d converted now, %d cached, %d failed kept original) in %.0f s; cache %s'
-      % (n, CAP, res.count('new'), res.count('cached'), len(fails), time.time() - t0, CACHE), flush=True)
+print('TEXTURE DIET: %d images -> 8-bit, %d at <=%d px (big surfaces), %d at <=%d px (small props); %d converted now, %d cached, %d failed kept original; %.0f s; cache %s'
+      % (n, sum(1 for d, c in jobs.values() if c == CAP), CAP, sum(1 for d, c in jobs.values() if c != CAP), CAP_SMALL, res.count('new'), res.count('cached'), len(fails), time.time() - t0, CACHE), flush=True)
+
+# ------------------------------------------------------------------ Eevee memory (GPU buffers; NVIDIA's OpenGL driver mirrors them in RAM)
+ee = sc.eevee
+def _s(o, a, v):
+    try: setattr(o, a, v)
+    except Exception as e: print('lowmem skip', a, e)
+VT = os.environ.get('VOL_TILE', '4')                    # filmlook uses tile 2 = 16x the froxels of the default 8; 4 keeps the shafts
+if int(getattr(ee, 'volumetric_tile_size', '8')) < int(VT): _s(ee, 'volumetric_tile_size', VT)
+_s(ee, 'volumetric_samples', min(ee.volumetric_samples, int(os.environ.get('VOL_SAMPLES', 48))))
+_s(ee, 'shadow_pool_size', os.environ.get('SHADOW_POOL', '512'))
+try:
+    rt = ee.ray_tracing_options
+    if rt.resolution_scale == '1': _s(rt, 'resolution_scale', '2')
+except Exception: pass
+_s(ee, 'gi_irradiance_pool_size', os.environ.get('IRR_POOL', '16'))
+_s(ee, 'gi_cubemap_resolution', os.environ.get('CUBEMAP', '256'))
+print('LOWMEM eevee: vol tile %s samples %d, shadow pool %s, rt %s' % (ee.volumetric_tile_size, ee.volumetric_samples, ee.shadow_pool_size, getattr(getattr(ee, 'ray_tracing_options', None), 'resolution_scale', '-')), flush=True)
 
 if os.environ.get('TURBO_PRESET'):
     sys.path.insert(0, os.environ.get('TURBO_HOME', r'F:\BLOCK STORY\_turbo'))
