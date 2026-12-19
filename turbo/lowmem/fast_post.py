@@ -1,9 +1,11 @@
 # FAST POST: turns a STEP=2 / RES_SCALE render into a full-frame-rate, full-size PNG sequence (same names as a normal
 # render, so render_all.ps1 / run_turbo continue unchanged).
 #   python fast_post.py <frames_dir> <W>x<H>
-# 1) RIFE v4.6 (free, GPU/Vulkan) creates every missing in-between frame, shot by shot (never across a cut)
-# 2) Real-ESRGAN animevideov3 (free, GPU/Vulkan) upscales x2 (x3/x4 if needed), Lanczos lands it on exactly WxH
-# Tools are downloaded once from their official GitHub releases into <_turbo>\tools\.
+# 1) RIFE v4.6 creates every missing in-between frame, shot by shot (never across a cut)
+# 2) Real-ESRGAN (general-x4v3, keeps real textures) upscales, then lands on exactly WxH
+# Backend (AI_BACKEND): torch (default when tools\aienv exists: CUDA, see INSTALL_AI_CUDA.bat) | ncnn (Vulkan builds,
+# crash on the RTX PC with this driver, opt-in only) | none. Every AI frame is validated (garbage/black -> rejected):
+# rejected in-betweens -> exit 2 (render them normally), rejected upscale -> Lanczos+CAS. AI_UP=lanczos skips AI upscaling.
 import os, sys, json, glob, shutil, subprocess, zipfile, urllib.request, time, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.environ.get('TURBO_TOOLS') or os.path.join(os.path.dirname(os.path.dirname(HERE)), 'tools')
@@ -13,6 +15,9 @@ URL = {'rife': 'https://github.com/nihui/rife-ncnn-vulkan/releases/download/2022
 EXE = {'rife': 'rife-ncnn-vulkan', 'esr': 'realesrgan-ncnn-vulkan'}
 FF = shutil.which('ffmpeg') or 'ffmpeg'
 FP = shutil.which('ffprobe') or (FF[:-6] + 'ffprobe' + FF[-4:] if FF.lower().endswith('ffmpeg.exe') else 'ffprobe')
+AIPY = os.environ.get('AI_PY') or os.path.join(TOOLS, 'aienv', 'Scripts' if WIN else 'bin', 'python.exe' if WIN else 'python')
+AIT = os.path.join(HERE, 'ai_torch.py')
+BACKEND = os.environ.get('AI_BACKEND') or ('torch' if os.path.exists(AIPY) else 'none')
 GPU = os.environ.get('NCNN_GPU', '0')        # -1 = CPU (slow, but immune to driver problems)
 
 
@@ -38,6 +43,17 @@ def run(cmd, soft=False):
     return True
 
 
+def torch_job(kind, job):
+    """run ai_torch.py in its own CUDA venv; True only if every output passed validation"""
+    jf = os.path.join(tempfile.gettempdir(), 'ai_job_%d_%s.json' % (os.getpid(), kind)); json.dump(job, open(jf, 'w'))
+    try:
+        r = subprocess.run([AIPY, '-I', AIT, kind, jf], creationflags=NOWIN)
+        if r.returncode != 0: log('AI %s rejected/failed (code %d)' % (kind, r.returncode))
+        return r.returncode == 0
+    finally:
+        os.remove(jf)
+
+
 def luma(p):
     """mean brightness 0..255 of a 32x32 thumbnail (black-frame check)"""
     r = subprocess.run([FF, '-v', 'error', '-i', p, '-vf', 'scale=32:32,format=gray', '-f', 'rawvideo', '-'], capture_output=True, creationflags=NOWIN)
@@ -55,6 +71,20 @@ def size(p):
     return tuple(map(int, r.stdout.strip().split(',')[:2]))
 
 
+def rife_ncnn(todo, fp, tmp, outs):
+    """opt-in Vulkan path, one call per run of consecutive keys"""
+    rife = tool('rife'); runs = []
+    for k0, k1, f in todo:
+        if runs and runs[-1][-1][1] == k0: runs[-1].append((k0, k1, f))
+        else: runs.append([(k0, k1, f)])
+    for n, r in enumerate(runs):
+        keys = [r[0][0]] + [x[1] for x in r]; ti, to = os.path.join(tmp, 'i%d' % n), os.path.join(tmp, 'o%d' % n); os.makedirs(ti); os.makedirs(to)
+        for i, f in enumerate(keys): shutil.copy(fp(f), os.path.join(ti, '%08d.png' % (i + 1)))
+        if not run([rife, '-i', ti, '-o', to, '-n', str(2 * len(keys)), '-m', os.path.join(os.path.dirname(rife), 'rife-v4.6'), '-f', '%08d.png', '-g', GPU], soft=True): return False
+        for j, (k0, k1, f) in enumerate(r): outs[f] = os.path.join(to, '%08d.png' % (2 * j + 2))   # output 2j+2 = halfway key j..j+1
+    return True
+
+
 def main():
     fd = os.path.abspath(sys.argv[1]); W, H = map(int, sys.argv[2].lower().split('x'))
     done = os.path.join(fd, 'FAST_POST_DONE')
@@ -66,38 +96,51 @@ def main():
     for j in glob.glob(os.path.join(fd, 'shots_*.json')): shots += [tuple(s) for s in json.load(open(j))['shots']]
     shots = sorted(set(shots))
     # ---- 1) in-betweens
-    rife = None; n_new = 0; t0 = time.time()
+    n_new = 0; t0 = time.time(); todo = []                # (key0, key1, frame) for every missing in-between
     for a, b in shots:
-        miss = [f for f in range(a, b + 1) if not ok(f)]
-        if not miss: continue
+        if all(ok(f) for f in range(a, b + 1)): continue
         k = (b - a) // 2; keys = [a + 2 * j for j in range(k + 1)]
         if not all(ok(f) for f in keys): raise SystemExit('shot %d-%d: rendered frames missing, render first' % (a, b))
-        rife = rife or tool('rife'); tmp = tempfile.mkdtemp(prefix='rife_'); ti, to = os.path.join(tmp, 'i'), os.path.join(tmp, 'o'); os.makedirs(ti); os.makedirs(to)
-        for i, f in enumerate(keys): shutil.copy(fp(f), os.path.join(ti, '%08d.png' % (i + 1)))
-        if len(keys) >= 2:
-            good = run([rife, '-i', ti, '-o', to, '-n', str(2 * len(keys)), '-m', os.path.join(os.path.dirname(rife), 'rife-v4.6'), '-f', '%08d.png', '-g', GPU], soft=True)
-            outs = [os.path.join(to, '%08d.png' % (2 * j + 2)) for j in range(len(keys) - 1)]
-            if not good or not all(sane(o, fp(keys[j])) for j, o in enumerate(outs)):
-                shutil.rmtree(tmp, ignore_errors=True)
-                log('RIFE unusable on this PC/driver (failed or black frames) -> nothing written; render the in-betweens normally (exit 2)')
-                sys.exit(2)
-            for j, o in enumerate(outs):                  # output 2j+2 = halfway between key j and key j+1
-                f = keys[j] + 1
-                if not ok(f): shutil.move(o, fp(f)); n_new += 1
-        for f in range(a, b + 1):                         # 1-frame gaps RIFE could not cover (should not happen): hold previous
-            if not ok(f) and ok(f - 1): shutil.copy(fp(f - 1), fp(f)); n_new += 1
+        todo += [(keys[j], keys[j + 1], keys[j] + 1) for j in range(len(keys) - 1) if not ok(keys[j] + 1)]
+    if todo:
+        tmp = tempfile.mkdtemp(prefix='rife_', dir=os.path.dirname(fd)); outs = {}
+        if BACKEND == 'torch':
+            pairs = [[fp(k0), fp(k1), os.path.join(tmp, 'm%04d.png' % f)] for k0, k1, f in todo]
+            good = torch_job('rife', {'pairs': pairs})
+            outs = {f: p[2] for (k0, k1, f), p in zip(todo, pairs)}
+        elif BACKEND == 'ncnn':
+            good = rife_ncnn(todo, fp, tmp, outs)
+        else:
+            good = False; log('no AI backend installed (run INSTALL_AI_CUDA.bat)')
+        good = good and all(os.path.exists(o) and sane(o, fp(f - 1)) for f, o in list(outs.items())[::max(1, len(outs) // 20)])
+        if not good:
+            shutil.rmtree(tmp, ignore_errors=True)
+            log('in-betweens not usable -> nothing written; render the in-betweens normally (exit 2)')
+            sys.exit(2)
+        for f, o in outs.items():
+            if not ok(f): shutil.move(o, fp(f)); n_new += 1
         shutil.rmtree(tmp, ignore_errors=True)
+    for a, b in shots:                                    # 1-frame tail gaps (should not happen): hold previous
+        for f in range(a, b + 1):
+            if not ok(f) and ok(f - 1): shutil.copy(fp(f - 1), fp(f)); n_new += 1
     log('RIFE: %d in-between frames in %.1f min' % (n_new, (time.time() - t0) / 60))
     # ---- 2) upscale
     frames = sorted(glob.glob(os.path.join(fd, pre + '*.png')))
     w, h = size(frames[0])
     if (w, h) != (W, H):
         t0 = time.time(); s = 2 if max(W / w, H / h) <= 2.05 else (3 if max(W / w, H / h) <= 3.05 else 4)
-        esr = tool('esr'); up = fd + '_up'; os.makedirs(up, exist_ok=True)
-        good = os.environ.get('NO_ESRGAN') != '1' and run([esr, '-i', fd, '-o', up, '-n', 'realesr-animevideov3-x%d' % s, '-s', str(s), '-m', os.path.join(os.path.dirname(esr), 'models'), '-f', 'png', '-g', GPU], soft=True)
+        up = fd + '_up'; shutil.rmtree(up, ignore_errors=True); os.makedirs(up, exist_ok=True)
+        use_ai = os.environ.get('NO_ESRGAN') != '1' and os.environ.get('AI_UP', 'ai') != 'lanczos'
+        if use_ai and BACKEND == 'torch':
+            good = torch_job('up', {'W': W, 'H': H, 'items': [[f, os.path.join(up, os.path.basename(f))] for f in frames]}); s = 4
+        elif use_ai and BACKEND == 'ncnn':
+            esr = tool('esr')
+            good = run([esr, '-i', fd, '-o', up, '-n', 'realesr-animevideov3-x%d' % s, '-s', str(s), '-m', os.path.join(os.path.dirname(esr), 'models'), '-f', 'png', '-g', GPU], soft=True)
+        else:
+            good = False
         ups = sorted(glob.glob(os.path.join(up, pre + '*.png')))
         if good and (len(ups) != len(frames) or not all(sane(u, os.path.join(fd, os.path.basename(u))) for u in ups[::max(1, len(ups) // 12)])):
-            good = False; log('Real-ESRGAN output missing/black -> fallback')
+            good = False; log('AI upscale output missing/black -> fallback')
         if not good:                                      # fallback: Lanczos + contrast-adaptive sharpening (no AI, never black)
             shutil.rmtree(up, ignore_errors=True); os.makedirs(up)
             first = int(os.path.basename(frames[0])[len(pre):-4])

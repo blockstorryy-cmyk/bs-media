@@ -69,3 +69,15 @@ Na prawdziwym GPU v2 to ~4 MB RAM + ~4 MB VRAM na teksturę (8-bit, 1024 px).
 render_all.ps1 / START_RENDER.bat działają bez zmian). Pierwszy odcinek zamienia tekstury przez ffmpeg (2–4 min,
 cache `F:\BLOCK STORY\_tex_cache`), kolejne biorą je z cache. Ta sama dieta jest w render_turbo / bench.
 Na 16 GB RAM TURBO używa 1 Blendera (bench testuje 2–3 tylko z `--try-parallel`).
+
+## Tryb FAST (ok. 10x szybciej) + narzędzia AI na CUDA
+
+FAST=1 w render_all.ps1: Blender renderuje co 2. klatkę w połowie rozdzielczości, potem `lowmem\fast_post.py`:
+1. RIFE 4.6 (PyTorch/CUDA) tworzy brakujące klatki pośrednie, tylko w obrębie ujęcia (nigdy przez cięcie),
+2. Real-ESRGAN general-x4v3 (PyTorch/CUDA, zachowuje prawdziwe tekstury) skaluje do pełnej rozdzielczości,
+3. `qc_fast.py` porównuje każde ujęcie z pełnym renderem kontrolnym; słabe ujęcia renderuje normalnie.
+
+Jednorazowa instalacja: `lowmem\INSTALL_AI_CUDA.bat` (osobny Python 3.12 + torch CUDA w `_turbo\tools\aienv`, ok. 2,5 GB).
+Każda klatka AI jest sprawdzana (śmieci/smugi/czerń = odrzucenie). Odrzucone klatki pośrednie -> renderowane normalnie,
+odrzucony upscale -> Lanczos+CAS. Bez instalacji FAST dalej działa, tylko wolniej.
+Przełączniki: AI_UP=lanczos (bez AI upscale), AI_UP_MODEL=anime (szybszy, gładszy), AI_BACKEND=ncnn (stare Vulkan, na tym PC się wiesza).
