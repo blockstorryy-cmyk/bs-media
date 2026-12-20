@@ -37,8 +37,10 @@ function Do-Key($k, $mode) {
   Get-ChildItem $fd0 -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq 0 } | ForEach-Object { Remove-Item $_.FullName -Force; Log "removed empty frame $k\$($_.Name)" }
   # SHOT CULLING (2026-12-19): one Blender per group of shots, each loads only the set its cameras see; watched from
   # outside and killed at MEM_LIMIT_GB (default 13) instead of freezing the PC. Same frames\ output as before.
-  # FAST=1: every 2nd frame at half size + lighter preset, then RIFE in-betweens + Real-ESRGAN upscale (fast_post.py)
-  if ($env:FAST -eq '1') { $env:STEP = '2'; $env:RES_SCALE = '0.5'; if (-not $env:TURBO_PRESET) { $env:TURBO_PRESET = 'lean100' } }
+  # FAST=1: every 2nd frame at FULL size and the normal settings, RIFE makes the in-betweens (fast_post.py), qc_fast re-renders
+  # any shot whose in-betweens are not as good as a real frame (rain, fast motion). FAST_RES=0.5 / FAST_PRESET=lean100 = faster
+  # but softer textures (AI upscale), off by default because the quality rule wins.
+  if ($env:FAST -eq '1') { $env:STEP = '2'; $env:RES_SCALE = $(if ($env:FAST_RES) { $env:FAST_RES } else { '1' }); if ($env:FAST_PRESET) { $env:TURBO_PRESET = $env:FAST_PRESET } }
   & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"
   if ($env:FAST -eq '1') {
     $wh = if ($land) { '1920x1080' } else { '1080x1920' }

@@ -1,5 +1,5 @@
-# FASTTEST: same 4 seconds of a culled group rendered (a) the current way and (b) FAST (every 2nd frame, half size,
-# lean100, then RIFE + Real-ESRGAN). Prints the time of each and writes FASTTEST_side_by_side.mp4 (left = current,
+# FASTTEST: same 4 seconds of a culled group rendered (a) the current way and (b) FAST (every 2nd frame at full size + RIFE in-betweens;
+# FAST_RES=0.5 FAST_PRESET=lean100 for the faster soft variant). Prints the time of each and writes FASTTEST_side_by_side.mp4 (left = current,
 # right = FAST) so wuka can judge the quality. Needs cull_full1080.json (run_cull.py ... --analyze-only). ~15 min.
 #   powershell -ExecutionPolicy Bypass -File FASTTEST.ps1 "<path>\bsi1\bsi1.blend"
 param([string]$Blend)
@@ -32,7 +32,9 @@ function Go($name, $dir, $envs) {
 # NOTE: PowerShell variables are case-insensitive ($A == $a), so the folders get their own names
 $DirCur = Join-Path $env:TEMP 'fasttest_current'; $DirFast = Join-Path $env:TEMP 'fasttest_fast'
 Go 'current' $DirCur @{}
-Go 'FAST' $DirFast @{ STEP = '2'; RES_SCALE = '0.5'; TURBO_PRESET = 'lean100' }
+$fastEnv = @{ STEP = '2'; RES_SCALE = $(if ($env:FAST_RES) { $env:FAST_RES } else { '1' }) }
+if ($env:FAST_PRESET) { $fastEnv.TURBO_PRESET = $env:FAST_PRESET }
+Go 'FAST' $DirFast $fastEnv
 Remove-Item env:CULL_JSON, env:CULL_GROUP, env:FRAMES, env:OUT_DIR, env:STEP, env:RES_SCALE, env:TURBO_PRESET -EA SilentlyContinue
 $sbs = Join-Path $PSScriptRoot 'FASTTEST_side_by_side.mp4'
 ffmpeg -v error -y -framerate 24 -start_number $F0 -i "$DirCur\f_%04d.png" -framerate 24 -start_number $F0 -i "$DirFast\f_%04d.png" -filter_complex "[0][1]hstack,scale=1440:-2" -c:v libx264 -crf 18 -pix_fmt yuv420p $sbs

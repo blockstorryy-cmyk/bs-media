@@ -48,7 +48,9 @@ def torch_job(kind, job):
     """run ai_torch.py in its own CUDA venv; True only if every output passed validation"""
     jf = os.path.join(tempfile.gettempdir(), 'ai_job_%d_%s.json' % (os.getpid(), kind)); json.dump(job, open(jf, 'w'))
     try:
-        r = subprocess.run([AIPY, '-I', AIT, kind, jf], creationflags=NOWIN)
+        r = subprocess.run([AIPY, '-I', AIT, kind, jf], capture_output=True, text=True, creationflags=NOWIN)
+        for ln in ((r.stdout or '') + (r.stderr or '')).splitlines():
+            if '[ai]' in ln or 'Error' in ln or 'Traceback' in ln: print(ln, flush=True)
         if r.returncode != 0: log('AI %s rejected/failed (code %d)' % (kind, r.returncode))
         return r.returncode == 0
     finally:
