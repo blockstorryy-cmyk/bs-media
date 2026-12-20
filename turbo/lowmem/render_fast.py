@@ -28,6 +28,11 @@ if mode == 'turbo':
     r.resolution_percentage = 100
 else: r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
 sc.eevee.taa_render_samples = int(os.environ.get('TAA', 12)) if full else 8
+if os.environ.get('SHADER_WORKERS'):                     # fewer parallel shader compilers = much lower RAM peak at load (same image)
+    try:
+        _ps = bpy.context.preferences.system; _ps.shader_compilation_method = 'THREAD'; _ps.gpu_shader_workers = int(os.environ['SHADER_WORKERS'])
+        print('LOWMEM: shader compile THREAD x%s' % os.environ['SHADER_WORKERS'], flush=True)
+    except Exception as _e: print('shader workers skip', _e, flush=True)
 r.use_persistent_data = os.environ.get('NO_PERSIST') != '1'   # persistent = faster frames, but keeps a 2nd copy of the scene in RAM
 try: bpy.context.preferences.system.gl_texture_limit = 'CLAMP_1024'
 except Exception as e: print('texlimit', e)

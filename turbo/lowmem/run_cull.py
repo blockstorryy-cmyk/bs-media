@@ -75,8 +75,9 @@ def main():
             if os.path.exists(p) and os.path.getsize(p) == 0: os.remove(p)
         # memory ladder: a group that dies (killed at the limit / memwatch exit 3) is retried lighter on RAM. Step 1 is
         # visually identical (subdivision capped at 1: SSIM 0.9996 on bsa), step 2 also drops persistent data (slower frames).
-        for lad, extra in enumerate(({}, {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1'},
-                                     {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1', 'NO_PERSIST': '1', 'OPT': '0'})):
+        L1 = {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1', 'NO_PERSIST': '1', 'NO_JITTER': '1', 'SHADER_WORKERS': '1', 'OPT': '0'}   # all SSIM >= .9996
+        L2 = dict(L1, SHADOW_POOL='256', SHADOW_RES='0.75')                                       # SSIM .998
+        for lad, extra in enumerate(({}, L1, L2)):
             e = dict(env, CULL_JSON=cj, CULL_GROUP=str(i), **extra); t = time.time()
             if lad: e.pop('OPT_JSON', None) if lad == 2 else None
             rc, pk = blender(['-b', blend, '--disable-autoexec', '-P', os.path.join(HERE, 'render_fast.py'), '--', mode], e, logf)
