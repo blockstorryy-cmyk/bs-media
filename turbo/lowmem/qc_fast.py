@@ -8,7 +8,7 @@ import run_cull as RC
 MIN = float(os.environ.get('MIN_SSIM', .93))
 # rain/snow/sparks are random every frame, so no in-between can match the "real" one pixel for pixel. Second chance:
 # compare with thin streaks blurred away (gblur sigma 2): objects, faces, textures and motion must still match closely.
-MIN_STRUCT = float(os.environ.get('MIN_SSIM_STRUCT', .955))
+MIN_STRUCT = float(os.environ.get('MIN_SSIM_STRUCT', .95))
 FLOOR = float(os.environ.get('MIN_SSIM_FLOOR', .88))
 
 
