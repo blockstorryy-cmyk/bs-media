@@ -28,7 +28,7 @@ if mode == 'turbo':
     r.resolution_percentage = 100
 else: r.resolution_x, r.resolution_y, r.resolution_percentage = (1440, 2560, 100) if mode == 'full' else ((1080, 1920, 100) if mode == 'full1080' else ((1920, 1080, 100) if mode == 'land1080' else (720, 1280, 100)))
 sc.eevee.taa_render_samples = int(os.environ.get('TAA', 12)) if full else 8
-r.use_persistent_data = True
+r.use_persistent_data = os.environ.get('NO_PERSIST') != '1'   # persistent = faster frames, but keeps a 2nd copy of the scene in RAM
 try: bpy.context.preferences.system.gl_texture_limit = 'CLAMP_1024'
 except Exception as e: print('texlimit', e)
 r.use_overwrite = False; r.use_placeholder = True
@@ -186,6 +186,12 @@ if os.environ.get('NO_VOLUME') == '1' and sc.world and sc.world.use_nodes:
 if os.environ.get('NO_SHADOW') == '1':
     for l in bpy.data.lights: _s(l, 'use_shadow', False)
     print('PROFILE: shadows off', flush=True)
+if os.environ.get('NO_JITTER') == '1':                  # soft-shadow jitter re-renders every shadow map on every TAA sample
+    for l in bpy.data.lights: _s(l, 'use_shadow_jitter', False)
+    print('PROFILE: shadow jitter off', flush=True)
+if os.environ.get('SHADOW_RES'):                         # scene shadow resolution scale (1 = full)
+    _s(ee, 'shadow_resolution_scale', float(os.environ['SHADOW_RES'])); print('PROFILE: shadow resolution', os.environ['SHADOW_RES'], flush=True)
+if os.environ.get('LIGHT_THRESHOLD'): _s(ee, 'light_threshold', float(os.environ['LIGHT_THRESHOLD']))
 if os.environ.get('NO_GI') == '1': _s(ee, 'fast_gi_method', 'AMBIENT_OCCLUSION_ONLY'); _s(ee, 'use_fast_gi', False); print('PROFILE: fast GI off', flush=True)
 if os.environ.get('SIMPLIFY_SUBDIV'):   # cap subdivision render levels / hair children (memory)
     r.use_simplify = True; r.simplify_subdivision_render = int(os.environ['SIMPLIFY_SUBDIV']); r.simplify_child_particles_render = float(os.environ.get('SIMPLIFY_CHILD', .5))

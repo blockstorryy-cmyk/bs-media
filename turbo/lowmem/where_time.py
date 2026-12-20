@@ -9,6 +9,11 @@ import qc_fast as QC
 VARIANTS = [('normal', {}), ('no_volumetrics', {'NO_VOLUME': '1', 'VOL_SAMPLES': '1'}), ('no_raytracing', {'NO_RT': '1'}),
             ('no_shadows', {'NO_SHADOW': '1'}), ('no_motion_blur', {'MBLUR': '0'}), ('no_fast_gi', {'NO_GI': '1'}),
             ('taa_6', {'TAA': '6'}), ('taa_1', {'TAA': '1'}), ('subdiv_max_1', {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1'})]
+if os.environ.get('PROFILE_SET') == 'shadows':          # round 2: the shadow / sample cost, looking for lossless cuts
+    VARIANTS = [('normal', {}), ('no_jitter', {'NO_JITTER': '1'}), ('shadow_res_.5', {'SHADOW_RES': '0.5'}),
+                ('shadow_res_.75', {'SHADOW_RES': '0.75'}), ('light_thr_.02', {'LIGHT_THRESHOLD': '0.02'}),
+                ('taa_8', {'TAA': '8'}), ('taa_10', {'TAA': '10'}), ('no_persist', {'NO_PERSIST': '1'}),
+                ('subdiv1+no_jitter', {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1', 'NO_JITTER': '1'})]
 
 
 def main():
@@ -16,7 +21,7 @@ def main():
     d = os.path.dirname(blend); C = json.load(open(os.path.join(d, 'cull_%s.json' % mode))); a, b = C['groups'][gi]['frames']
     test = sorted({a + int((b - a + 1) * k / 4) for k in (1, 2, 3)}); logf = os.path.join(d, 'profile_%s.log' % mode)
     base = {k: v for k, v in os.environ.items() if k not in ('STEP', 'RES_SCALE', 'FRAMES', 'OPT', 'OPT_JSON')}
-    res = {}; rep = open(os.path.join(d, 'profile_%s.txt' % mode), 'w', encoding='utf-8')
+    res = {}; rep = open(os.path.join(d, 'profile_%s%s.txt' % (mode, '_' + os.environ['PROFILE_SET'] if os.environ.get('PROFILE_SET') else '')), 'w', encoding='utf-8')
     rep.write('group %d frames %d-%d, test frames %s\n' % (gi, a, b, test))
     for name, env in VARIANTS:
         qd = os.path.join(d, '_prof_%s' % name); shutil.rmtree(qd, ignore_errors=True)

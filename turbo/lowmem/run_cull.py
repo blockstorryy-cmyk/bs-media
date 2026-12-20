@@ -73,9 +73,19 @@ def main():
         for f in range(a, b + 1):                         # drop 0-byte placeholders from a killed run
             p = os.path.join(out, '%s%04d.png' % (pre, f))
             if os.path.exists(p) and os.path.getsize(p) == 0: os.remove(p)
-        e = dict(env, CULL_JSON=cj, CULL_GROUP=str(i)); t = time.time()
-        rc, pk = blender(['-b', blend, '--disable-autoexec', '-P', os.path.join(HERE, 'render_fast.py'), '--', mode], e, logf)
-        log('group %d/%d frames %d-%d (%d obj, %d mat): rc=%s peak %.1f GB, %.1f min' % (i + 1, len(C['groups']), a, b, g['objects'], g['materials'], rc, pk / 2 ** 30, (time.time() - t) / 60))
+        # memory ladder: a group that dies (killed at the limit / memwatch exit 3) is retried lighter on RAM. Step 1 is
+        # visually identical (subdivision capped at 1: SSIM 0.9996 on bsa), step 2 also drops persistent data (slower frames).
+        for lad, extra in enumerate(({}, {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1'},
+                                     {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1', 'NO_PERSIST': '1', 'OPT': '0'})):
+            e = dict(env, CULL_JSON=cj, CULL_GROUP=str(i), **extra); t = time.time()
+            if lad: e.pop('OPT_JSON', None) if lad == 2 else None
+            rc, pk = blender(['-b', blend, '--disable-autoexec', '-P', os.path.join(HERE, 'render_fast.py'), '--', mode], e, logf)
+            log('group %d/%d frames %d-%d (%d obj, %d mat)%s: rc=%s peak %.1f GB, %.1f min' % (i + 1, len(C['groups']), a, b, g['objects'], g['materials'],
+                ' [memory step %d]' % lad if lad else '', rc, pk / 2 ** 30, (time.time() - t) / 60))
+            if rc == 0: break
+            for f in range(a, b + 1):                     # placeholders of the killed run
+                p = os.path.join(out, '%s%04d.png' % (pre, f))
+                if os.path.exists(p) and os.path.getsize(p) == 0: os.remove(p)
         if rc != 0: fails += 1
     log('DONE, %d group(s) failed' % fails); sys.exit(1 if fails else 0)
 
