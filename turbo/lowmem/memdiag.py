@@ -17,6 +17,9 @@ def log(*x):
 MW.start(LIMIT, log, every=.5)
 MW.stage('after load', log)
 sc = bpy.context.scene; r = sc.render
+if os.environ.get('CULL_JSON'):                            # diagnose exactly one render group (what run_cull loads)
+    import json, cull; cull.apply(sc, json.load(open(os.environ['CULL_JSON']))['groups'][int(os.environ.get('CULL_GROUP', 0))])
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, 100
 log('file', bpy.data.filepath, '| frames', sc.frame_start, sc.frame_end, '| engine', r.engine, '| res', r.resolution_x, r.resolution_y)
 log('counts: objects %d meshes %d materials %d node_groups %d images %d curves %d volumes %d particles %d libraries %d actions %d'
     % tuple(len(x) for x in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.node_groups, bpy.data.images, bpy.data.curves,

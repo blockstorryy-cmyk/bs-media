@@ -25,8 +25,12 @@ def _shots(sc):
 def _frac(sc, cam, ob):
     """largest side of the object's projected box as a fraction of the frame (1.0 if it reaches behind the camera)"""
     M = ob.matrix_world; pts = [world_to_camera_view(sc, cam, M @ Vector(c)) for c in ob.bound_box]
-    if any(p.z <= 0.05 for p in pts): return 1.0
+    front = [p for p in pts if p.z > 0.05]
+    if not front: return 0.0                                     # wholly behind the camera: not seen in this frame
+    if len(front) < 8: return 1.0                                # straddles the camera plane: treat as big
     xs = [p.x for p in pts]; ys = [p.y for p in pts]
+    if max(xs) < 0 or min(xs) > 1 or max(ys) < 0 or min(ys) > 1: return 0.0   # wholly outside the frame (not clipped:
+                                                                  # a big object half in view keeps its full size)
     ar = sc.render.resolution_x / max(1, sc.render.resolution_y)
     w = (max(xs) - min(xs)) * (ar if ar > 1 else 1); h = (max(ys) - min(ys)) * (1 / ar if ar < 1 else 1)
     return min(1.0, max(w, h))
