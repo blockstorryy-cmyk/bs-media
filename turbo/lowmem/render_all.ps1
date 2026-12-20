@@ -41,6 +41,17 @@ function Do-Key($k, $mode) {
   # any shot whose in-betweens are not as good as a real frame (rain, fast motion). FAST_RES=0.5 / FAST_PRESET=lean100 = faster
   # but softer textures (AI upscale), off by default because the quality rule wins.
   if ($env:FAST -eq '1') { $env:STEP = '2'; $env:RES_SCALE = $(if ($env:FAST_RES) { $env:FAST_RES } else { '1' }); if ($env:FAST_PRESET) { $env:TURBO_PRESET = $env:FAST_PRESET } }
+  # OPTIMIZE=1: invisible optimizer (fewer polygons only on objects that stay tiny on screen, nothing removed), switched on
+  # per group only where opt_check.py proved the frames identical (SSIM >= 0.99). Report: $k\opt_$mode.txt
+  Remove-Item env:OPT_JSON -ErrorAction SilentlyContinue
+  if ($env:OPTIMIZE -eq '1') {
+    $oj = "$R\$k\opt_$mode.json"
+    if (-not (Test-Path $oj)) {
+      & python $CULL "$R\$k\$k.blend" $mode --analyze-only *>> "$R\$k\run_cull_$mode.log"
+      & python (Join-Path (Split-Path $CULL) 'opt_check.py') "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"
+    }
+    if (Test-Path $oj) { $env:OPT_JSON = $oj }
+  }
   & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"
   if ($env:FAST -eq '1') {
     $wh = if ($land) { '1920x1080' } else { '1080x1920' }

@@ -112,6 +112,12 @@ def render_cull(blend, out, preset, res=None):
     def cull(e):
         r = subprocess.run([sys.executable, os.path.join(LM, 'run_cull.py'), blend, 'turbo'], env=e, creationflags=NOWIN)
         if r.returncode != 0: raise SystemExit('render failed (see render_turbo.log / run_cull output next to the blend); rerun to resume')
+    if CFG.get('optimize', True) and os.environ.get('OPTIMIZE') != '0':   # invisible optimizer, only where proven identical
+        oj = os.path.join(os.path.dirname(blend), 'opt_turbo.json')
+        if not os.path.exists(oj):
+            subprocess.run([sys.executable, os.path.join(LM, 'run_cull.py'), blend, 'turbo', '--analyze-only'], env=env, creationflags=NOWIN)
+            subprocess.run([sys.executable, os.path.join(LM, 'opt_check.py'), blend, 'turbo'], env=env, creationflags=NOWIN)
+        if os.path.exists(oj): env['OPT_JSON'] = oj
     cull(env)
     fr = os.path.join(os.path.dirname(blend), 'frames_turbo')
     if step > 1:

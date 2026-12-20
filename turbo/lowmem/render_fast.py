@@ -45,6 +45,13 @@ if os.environ.get('CULL_JSON'):                          # shot culling: hide ev
     if os.environ.get('FRAMES'): sc.frame_start, sc.frame_end = map(int, os.environ['FRAMES'].split('-'))   # FRAMES wins over the group range
     if mk: sc.camera = [m.camera for m in mk if m.frame <= sc.frame_start][-1] if any(m.frame <= sc.frame_start for m in mk) else mk[0].camera
 
+# invisible optimizer (optimize.py): only for groups opt_check.py proved look identical (OPT_JSON), or OPT=1 forced
+_opt = os.environ.get('OPT') == '1'
+if os.environ.get('OPT') != '0' and not _opt and os.environ.get('OPT_JSON') and os.path.exists(os.environ['OPT_JSON']):
+    import json as _oj; _opt = _oj.load(open(os.environ['OPT_JSON'])).get('groups', {}).get(os.environ.get('CULL_GROUP', '0')) is True
+if _opt:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import optimize; optimize.apply(sc)
+
 # ------------------------------------------------------------------ material dedup: identical node trees -> one material (one shader)
 def _mat_sig(m):
     if not m.use_nodes or not m.node_tree: return None
@@ -192,7 +199,8 @@ _j.dump(dict(shots=shots_, step=STEP, scale=SCALE, size=[r.resolution_x, r.resol
         open(os.path.join(out, 'shots_%d_%d.json' % (F0, F1)), 'w'))
 if os.environ.get('QC_FRAMES'):                          # quality-gate reference stills at full size, full settings
     for f in [int(x) for x in os.environ['QC_FRAMES'].split(',') if x]:
-        sc.frame_start = sc.frame_end = f; sc.frame_step = 1; bpy.ops.render.render(animation=True)
+        sc.frame_start = sc.frame_end = f; sc.frame_step = 1; _t = time.time(); bpy.ops.render.render(animation=True)
+        print('QC_FRAME_TIME %d %.3f' % (f, time.time() - _t), flush=True)
     sc.frame_start, sc.frame_end = F0, F1
 elif STEP <= 1:
     bpy.ops.render.render(animation=True)
