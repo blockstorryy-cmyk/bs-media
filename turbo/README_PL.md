@@ -101,3 +101,7 @@ są małe (np. wazon w tle), obniża poziom wygładzania (Subdivision) i liczbę
 ani chowane, postacie i rzeczy blisko kamery są nietknięte. `opt_check.py` renderuje klatki przed i po; optymalizacja
 włącza się dla grupy tylko przy zgodności >= 99 % (raport opt_<tryb>.txt z czasami, obraz opt_before_after_<tryb>.png).
 RENDER_DAY robi to automatycznie; w render_all.ps1: `$env:OPTIMIZE='1'`.
+Poziomy: 2 = geometria + odcięcie światła tam, gdzie dodaje < 3 % (szybsze cienie), 1 = tylko geometria, 0 = wyłączone.
+`lowmem\OPTIMIZE_ALL.bat`: rano, raz na wszystkie sceny (czeka, aż karta będzie wolna). Raport `_turbo\OPT_REPORT.txt`
+(czas i energia na klatkę przed/po) + obrazy przed/po w `_turbo\opt_pictures\`.
+`lowmem\POWER_SAVE.bat` (jako administrator): limit mocy karty 200 W -> 170 W, ok. 15 % mniej prądu na klatkę.

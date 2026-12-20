@@ -48,9 +48,11 @@ if os.environ.get('CULL_JSON'):                          # shot culling: hide ev
 # invisible optimizer (optimize.py): only for groups opt_check.py proved look identical (OPT_JSON), or OPT=1 forced
 _opt = os.environ.get('OPT') == '1'
 if os.environ.get('OPT') != '0' and not _opt and os.environ.get('OPT_JSON') and os.path.exists(os.environ['OPT_JSON']):
-    import json as _oj; _opt = _oj.load(open(os.environ['OPT_JSON'])).get('groups', {}).get(os.environ.get('CULL_GROUP', '0')) is True
+    import json as _oj; _opt = _oj.load(open(os.environ['OPT_JSON'])).get('groups', {}).get(os.environ.get('CULL_GROUP', '0'))
+    _opt = 1 if _opt is True else int(_opt or 0)
+elif _opt: _opt = int(os.environ.get('OPT_LEVEL', 1))
 if _opt:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import optimize; optimize.apply(sc)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import optimize; optimize.apply(sc, level=_opt)
 
 # ------------------------------------------------------------------ material dedup: identical node trees -> one material (one shader)
 def _mat_sig(m):

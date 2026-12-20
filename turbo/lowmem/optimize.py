@@ -52,7 +52,11 @@ def measure(sc, per_shot=3):
     return big
 
 
-def apply(sc, verbose=True):
+def apply(sc, verbose=True, level=1):
+    """level 1 = geometry only; level 2 = + light influence cut-off (lights stop computing where they add < 3 %)"""
+    if level >= 2:
+        ee = sc.eevee
+        if hasattr(ee, 'light_threshold') and ee.light_threshold < .03: ee.light_threshold = .03
     big = measure(sc); H = max(sc.render.resolution_x, sc.render.resolution_y)
     n_sub = n_dec = 0; saved = 0
     for name, s in big.items():
@@ -74,6 +78,6 @@ def apply(sc, verbose=True):
                 d.ratio = max(0.05, target / polys); d.use_collapse_triangulate = False
                 d.show_viewport = False; n_dec += 1; saved += polys * (1 - d.ratio)
     if verbose:
-        print('OPTIMIZE: %d objects measured, %d subdivision caps, %d decimated, ~%.1fM render polygons saved'
-              % (len(big), n_sub, n_dec, saved / 1e6), flush=True)
+        print('OPTIMIZE L%d: %d objects measured, %d subdivision caps, %d decimated, ~%.1fM render polygons saved'
+              % (level, len(big), n_sub, n_dec, saved / 1e6), flush=True)
     return dict(measured=len(big), subdiv=n_sub, decimated=n_dec, saved=saved)
