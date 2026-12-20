@@ -128,6 +128,28 @@ for ob in sc.objects:
     d = max(ob.dimensions) if hasattr(ob, 'dimensions') else 0
     for sl in getattr(ob, 'material_slots', []):
         if sl.material: mat_size[sl.material] = max(mat_size.get(sl.material, 0), d)
+# screen-aware cap: a texture never needs more pixels than its object ever covers on screen (x TEX_SCREEN_X for UV
+# atlases / close-ups). A book cover that stays 20 px tall gets 128 px instead of 512 - the same picture, a fraction
+# of the RAM. Measured through the shot cameras of this group's frames (optimize.measure).
+mat_px = {}
+if os.environ.get('TEX_SCREEN', '1') != '0':
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import optimize as _OP
+        _H = max(r.resolution_x, r.resolution_y); _X = float(os.environ.get('TEX_SCREEN_X', 4))
+        for _n, _fr in _OP.measure(sc).items():
+            _o = sc.objects.get(_n)
+            for sl in getattr(_o, 'material_slots', []):
+                if sl.material: mat_px[sl.material] = max(mat_px.get(sl.material, 0), _fr * _H * _X)
+    except Exception as _e: print('TEX_SCREEN skipped:', _e, flush=True); mat_px = {}
+img_px = {}
+for m, px in mat_px.items():
+    if m.use_nodes:
+        for nd in m.node_tree.nodes:
+            im = getattr(nd, 'image', None)
+            if im is not None: img_px[im.name] = max(img_px.get(im.name, 0), px)
+            if nd.bl_idname == 'ShaderNodeGroup' and nd.node_tree:
+                for n2 in nd.node_tree.nodes:
+                    if getattr(n2, 'image', None) is not None: img_px[n2.image.name] = 1e9
 img_size = {}
 for m, d in mat_size.items():
     if m.use_nodes:
@@ -142,20 +164,26 @@ for img in bpy.data.images:
     src = os.path.normpath(bpy.path.abspath(img.filepath, library=img.library))
     if src.lower().endswith(KEEP) or not os.path.exists(src) or src.startswith(os.path.normpath(CACHE)): continue
     cap = CAP if img_size.get(img.name, 99) >= BIG else CAP_SMALL
-    if src in jobs and jobs[src][1] >= cap: dst = jobs[src][0]
-    else: dst = diet_path(src, cap); jobs[src] = (dst, cap)
-    imgs.append((img, dst))
+    if mat_px and img.name in img_px:                      # never bigger than the screen can show, never under 128 px
+        p2 = 128
+        while p2 < img_px[img.name] and p2 < cap: p2 *= 2
+        cap = min(cap, p2)
+    if src in jobs and jobs[src][1] >= cap: pass
+    else: jobs[src] = (diet_path(src, cap), cap)
+    imgs.append((img, src))
 res = list(ThreadPoolExecutor(6).map(convert, jobs.items()))
 fails = {s for (s, d), x in zip(jobs.items(), res) if x.startswith('FAIL')}
 faildst = {jobs[s][0] for s in fails}
 n = 0
-for img, dst in imgs:
+for img, src in imgs:                                     # every user of a file gets its biggest needed version
+    dst = jobs[src][0]
     if os.path.exists(dst) and dst not in faildst:
         try:
             if img.library is None: img.filepath = dst
             else: img.filepath_raw = dst                           # linked image: change only the load path
             n += 1
         except Exception as e: print('diet: keep', img.name, e)
+print('TEXTURE SCREEN CAP: %d images sized to their on-screen size (%d at <=256 px)' % (sum(1 for v in img_px.values() if v < 1e9), sum(1 for d, c in jobs.values() if c <= 256)), flush=True)
 print('TEXTURE DIET: %d images -> 8-bit, %d at <=%d px (big surfaces), %d at <=%d px (small props); %d converted now, %d cached, %d failed kept original; %.0f s; cache %s'
       % (n, sum(1 for d, c in jobs.values() if c == CAP), CAP, sum(1 for d, c in jobs.values() if c != CAP), CAP_SMALL, res.count('new'), res.count('cached'), len(fails), time.time() - t0, CACHE), flush=True)
 
