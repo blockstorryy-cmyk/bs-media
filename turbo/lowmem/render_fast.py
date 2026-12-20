@@ -183,6 +183,10 @@ if os.environ.get('NO_VOLUME') == '1' and sc.world and sc.world.use_nodes:
     for l in list(sc.world.node_tree.links):
         if l.to_socket.name == 'Volume': sc.world.node_tree.links.remove(l)
     print('LOWMEM: world volume off', flush=True)
+if os.environ.get('NO_SHADOW') == '1':
+    for l in bpy.data.lights: _s(l, 'use_shadow', False)
+    print('PROFILE: shadows off', flush=True)
+if os.environ.get('NO_GI') == '1': _s(ee, 'fast_gi_method', 'AMBIENT_OCCLUSION_ONLY'); _s(ee, 'use_fast_gi', False); print('PROFILE: fast GI off', flush=True)
 if os.environ.get('SIMPLIFY_SUBDIV'):   # cap subdivision render levels / hair children (memory)
     r.use_simplify = True; r.simplify_subdivision_render = int(os.environ['SIMPLIFY_SUBDIV']); r.simplify_child_particles_render = float(os.environ.get('SIMPLIFY_CHILD', .5))
     print('SIMPLIFY render subdiv <=', r.simplify_subdivision_render, flush=True)

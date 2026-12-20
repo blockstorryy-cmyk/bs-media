@@ -66,9 +66,10 @@ def main():
         def ok(f): p = os.path.join(out, '%s%04d.png' % (pre, f)); return os.path.exists(p) and os.path.getsize(p) > 0
         if all(ok(f) for f in range(a, b + 1)): continue
         sj = os.path.join(out, 'shots_%d_%d.json' % (a, b))
-        if os.path.exists(sj):                            # STEP=2 render: done when every key frame of every shot exists
-            J = json.load(open(sj)); st = max(1, J.get('step', 1))
-            if all(ok(f) for x, y in J['shots'] for f in list(range(x, x + (y - x) // st * st + 1, st)) + [y]): continue
+        if os.path.exists(sj) and os.environ.get('STEP', '1') != '1':   # STEP>1 render: done when every key frame exists
+            J = json.load(open(sj))                       # (STEP=1 = fill the in-betweens for real -> needs every frame)
+            steps = J.get('steps') or [max(1, int(J.get('step', 1)))] * len(J['shots'])
+            if all(ok(f) for (x, y), st in zip(J['shots'], steps) for f in list(range(x, x + (y - x) // st * st + 1, st)) + [y]): continue
         for f in range(a, b + 1):                         # drop 0-byte placeholders from a killed run
             p = os.path.join(out, '%s%04d.png' % (pre, f))
             if os.path.exists(p) and os.path.getsize(p) == 0: os.remove(p)
