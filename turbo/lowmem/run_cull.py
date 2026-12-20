@@ -77,9 +77,11 @@ def main():
         # visually identical (subdivision capped at 1: SSIM 0.9996 on bsa), step 2 also drops persistent data (slower frames).
         L1 = {'SIMPLIFY_SUBDIV': '1', 'SIMPLIFY_CHILD': '1', 'NO_PERSIST': '1', 'NO_JITTER': '1', 'SHADER_WORKERS': '1', 'OPT': '0'}   # all SSIM >= .9996
         L2 = dict(L1, SHADOW_POOL='256', SHADOW_RES='0.75')                                       # SSIM .998
-        for lad, extra in enumerate(({}, L1, L2)):
+        # rung 3: props that stay tiny on screen share one material (PROXY_PX) + their geometry is decimated (OPT=1);
+        # nothing disappears, big/near objects and characters untouched
+        L3 = dict(L2, PROXY_PX=os.environ.get('PROXY_PX', '40'), OPT='1', OPT_LEVEL='1'); L3.pop('NO_PERSIST')
+        for lad, extra in enumerate(({}, L1, L2, L3)):
             e = dict(env, CULL_JSON=cj, CULL_GROUP=str(i), **extra); t = time.time()
-            if lad: e.pop('OPT_JSON', None) if lad == 2 else None
             rc, pk = blender(['-b', blend, '--disable-autoexec', '-P', os.path.join(HERE, 'render_fast.py'), '--', mode], e, logf)
             log('group %d/%d frames %d-%d (%d obj, %d mat)%s: rc=%s peak %.1f GB, %.1f min' % (i + 1, len(C['groups']), a, b, g['objects'], g['materials'],
                 ' [memory step %d]' % lad if lad else '', rc, pk / 2 ** 30, (time.time() - t) / 60))

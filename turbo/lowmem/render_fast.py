@@ -187,6 +187,51 @@ print('TEXTURE SCREEN CAP: %d images sized to their on-screen size (%d at <=256 
 print('TEXTURE DIET: %d images -> 8-bit, %d at <=%d px (big surfaces), %d at <=%d px (small props); %d converted now, %d cached, %d failed kept original; %.0f s; cache %s'
       % (n, sum(1 for d, c in jobs.values() if c == CAP), CAP, sum(1 for d, c in jobs.values() if c != CAP), CAP_SMALL, res.count('new'), res.count('cached'), len(fails), time.time() - t0, CACHE), flush=True)
 
+# ------------------------------------------------------------------ tiny-prop proxy (PROXY_PX, e.g. 24)
+# Props that NEVER get bigger than PROXY_PX on screen in this group (a book on a far shelf, a watch on a dresser)
+# keep their exact mesh and place but share ONE material whose colour/roughness come from per-object values baked
+# from their own textures (average colour). Hundreds of materials + textures become one -> the RAM peak of sets
+# with ~300 Poly Haven props drops, the picture stays the same at that size.
+if os.environ.get('PROXY_PX') and mat_px is not None:
+    try:
+        LIM = float(os.environ['PROXY_PX']); _H = max(r.resolution_x, r.resolution_y)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import optimize as _OP
+        _big = _OP.measure(sc)
+        pm = bpy.data.materials.get('TURBO_PROXY') or bpy.data.materials.new('TURBO_PROXY'); pm.use_nodes = True
+        nt = pm.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        if 'bs_col' not in nt.nodes:
+            a1 = nt.nodes.new('ShaderNodeAttribute'); a1.name = 'bs_col'; a1.attribute_type = 'OBJECT'; a1.attribute_name = 'bs_proxy_col'
+            a2 = nt.nodes.new('ShaderNodeAttribute'); a2.name = 'bs_rough'; a2.attribute_type = 'OBJECT'; a2.attribute_name = 'bs_proxy_rough'
+            nt.links.new(a1.outputs['Color'], bs.inputs['Base Color']); nt.links.new(a2.outputs['Fac'], bs.inputs['Roughness'])
+        _avg = {}
+        def _avgcol(path):
+            if path in _avg: return _avg[path]
+            pr = subprocess.run([FF, '-v', 'error', '-i', path, '-vf', 'scale=1:1:flags=area,format=rgb24', '-f', 'rawvideo', '-'], capture_output=True, creationflags=NOWIN)
+            c = tuple((b / 255.0) ** 2.2 for b in pr.stdout[:3]) if len(pr.stdout) >= 3 else None; _avg[path] = c; return c
+        def _base(m):
+            if not (m and m.use_nodes): return (0.5, 0.5, 0.5), 0.6
+            b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            col = tuple(b.inputs['Base Color'].default_value[:3]) if b else (0.5, 0.5, 0.5); rough = b.inputs['Roughness'].default_value if b else 0.6
+            src = b.inputs['Base Color'].links[0].from_node if b and b.inputs['Base Color'].is_linked else None
+            img = getattr(src, 'image', None) or next((n.image for n in m.node_tree.nodes if getattr(n, 'image', None)), None)
+            if img is not None:
+                pth = bpy.path.abspath(img.filepath_raw or img.filepath, library=img.library)
+                if os.path.exists(pth): col = _avgcol(pth) or col
+            return col, rough
+        n_px = 0
+        for ob in sc.objects:
+            if ob.type != 'MESH' or ob.hide_render or _big.get(ob.name, 1.0) * _H >= LIM or not ob.material_slots: continue
+            if any(m.type in ('ARMATURE',) for m in ob.modifiers): continue        # characters never
+            mats = [sl.material for sl in ob.material_slots if sl.material]
+            if not mats or any(getattr(m, 'surface_render_method', 'DITHERED') == 'BLENDED' for m in mats): continue   # glass etc. keep theirs
+            col, rough = _base(mats[0])
+            ob['bs_proxy_col'] = (col[0], col[1], col[2], 1.0); ob['bs_proxy_rough'] = float(rough)
+            for sl in ob.material_slots: sl.link = 'OBJECT'; sl.material = pm
+            n_px += 1
+        used = {sl.material for o in sc.objects if not o.hide_render for sl in getattr(o, 'material_slots', []) if sl.material}
+        print('PROXY: %d tiny props (< %g px on screen) share 1 material -> %d materials left in this group' % (n_px, LIM, len(used)), flush=True)
+    except Exception as _e: print('PROXY skipped:', _e, flush=True)
+
 # ------------------------------------------------------------------ Eevee memory (GPU buffers; NVIDIA's OpenGL driver mirrors them in RAM)
 ee = sc.eevee
 def _s(o, a, v):
