@@ -106,8 +106,8 @@ def render_cull(blend, out, preset, res=None):
     killed at MEM_LIMIT_GB instead of freezing the PC), then the frames become a near-lossless master.mp4"""
     env = dict(os.environ, TURBO_PRESET=preset, TURBO_HOME=os.path.dirname(HERE))
     if res: env['RES'] = res
-    step = int(os.environ.get('STEP') or CFG.get('step', 2))     # 2 = every 2nd frame rendered, RIFE (CUDA) makes the rest
-    env['STEP'] = str(step); env.pop('RES_SCALE', None)              # keys always at full size: no quality loss
+    step = str(os.environ.get('STEP') or CFG.get('step', 'auto'))  # auto = per shot by motion (1-4), RIFE (CUDA) makes the rest
+    env['STEP'] = step; env.pop('RES_SCALE', None)              # keys always at full size: no quality loss
     t0 = time.time(); LM = os.path.join(HERE, 'lowmem')
     def cull(e):
         r = subprocess.run([sys.executable, os.path.join(LM, 'run_cull.py'), blend, 'turbo'], env=e, creationflags=NOWIN)
@@ -120,7 +120,7 @@ def render_cull(blend, out, preset, res=None):
         if os.path.exists(oj): env['OPT_JSON'] = oj
     cull(env)
     fr = os.path.join(os.path.dirname(blend), 'frames_turbo')
-    if step > 1:
+    if step != '1':
         import importlib.util
         sp = importlib.util.spec_from_file_location('fast_post', os.path.join(LM, 'fast_post.py')); FP = importlib.util.module_from_spec(sp); sp.loader.exec_module(FP)
         w, h = FP.size(sorted(glob.glob(os.path.join(fr, 'f_*.png')))[0]); wh = '%dx%d' % (w, h)

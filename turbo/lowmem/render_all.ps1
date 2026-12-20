@@ -40,7 +40,7 @@ function Do-Key($k, $mode) {
   # FAST=1: every 2nd frame at FULL size and the normal settings, RIFE makes the in-betweens (fast_post.py), qc_fast re-renders
   # any shot whose in-betweens are not as good as a real frame (rain, fast motion). FAST_RES=0.5 / FAST_PRESET=lean100 = faster
   # but softer textures (AI upscale), off by default because the quality rule wins.
-  if ($env:FAST -eq '1') { $env:STEP = '2'; $env:RES_SCALE = $(if ($env:FAST_RES) { $env:FAST_RES } else { '1' }); if ($env:FAST_PRESET) { $env:TURBO_PRESET = $env:FAST_PRESET } }
+  if ($env:FAST -eq '1') { $env:STEP = $(if ($env:FAST_STEP) { $env:FAST_STEP } else { 'auto' }); $env:RES_SCALE = $(if ($env:FAST_RES) { $env:FAST_RES } else { '1' }); if ($env:FAST_PRESET) { $env:TURBO_PRESET = $env:FAST_PRESET } }
   # OPTIMIZE (default on, OPTIMIZE=0 = off): invisible optimizer (fewer polygons only on objects that stay tiny on screen, nothing removed), switched on
   # per group only where opt_check.py proved the frames identical (SSIM >= 0.99). Report: $k\opt_$mode.txt
   Remove-Item env:OPT_JSON -ErrorAction SilentlyContinue
@@ -59,7 +59,7 @@ function Do-Key($k, $mode) {
     & python (Join-Path (Split-Path $CULL) 'fast_post.py') $fdir $wh *>> "$R\$k\run_cull_$mode.log"
     if ($LASTEXITCODE -eq 2) {   # RIFE not usable on this GPU/driver: render the in-between frames too (still half size), then upscale
       Log "RIFE unusable -> rendering in-betweens for $k $mode"
-      $env:STEP = '1'; & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"; $env:STEP = '2'
+      $st0 = $env:STEP; $env:STEP = '1'; & python $CULL "$R\$k\$k.blend" $mode *>> "$R\$k\run_cull_$mode.log"; $env:STEP = $st0
       & python (Join-Path (Split-Path $CULL) 'fast_post.py') $fdir $wh *>> "$R\$k\run_cull_$mode.log"
     }
     Log "fast_post $k $mode exit $LASTEXITCODE"

@@ -181,14 +181,18 @@ def do_rife(job):
     gh = torch.linspace(-1.0, 1.0, pw, dtype=torch.float, device=DEV).view(1, 1, 1, pw).expand(-1, -1, ph, -1)
     gv = torch.linspace(-1.0, 1.0, ph, dtype=torch.float, device=DEV).view(1, 1, ph, 1).expand(-1, -1, -1, pw)
     grid = torch.cat([gh, gv], 1)
-    ts = torch.full([1, 1, ph, pw], 0.5, dtype=DT, device=DEV)
+    tcache = {}
     worst = 1.0; t0 = time.time()
     io = ThreadPoolExecutor(4); writes = []
     nxt = io.submit(lambda q: (load(q[0]), load(q[1])), pairs[0])
-    for i, (k0, k1, out) in enumerate(pairs):
+    for i, pr in enumerate(pairs):
+        k0, k1, out = pr[:3]; t = float(pr[3]) if len(pr) > 3 else 0.5
+        ts = tcache.get(t)
+        if ts is None: ts = tcache[t] = torch.full([1, 1, ph, pw], t, dtype=DT, device=DEV)
         a, b = nxt.result()
         if i + 1 < len(pairs):                              # consecutive pairs share a key frame: load it once
-            q = pairs[i + 1]; nxt = io.submit(lambda q=q, b=b, k1=k1: (b if q[0] == k1 else load(q[0]), load(q[1])))
+            q = pairs[i + 1]                                 # same key pair (step 3/4) or shared key: no reload
+            nxt = io.submit(lambda q=q, a=a, b=b, k0=k0, k1=k1: (a if q[0] == k0 else (b if q[0] == k1 else load(q[0])), b if q[1] == k1 else load(q[1])))
         A, B = gpu(a), gpu(b)
         mid = net(F.pad(A, pad), F.pad(B, pad), ts, div, grid)[:, :, :h, :w]
         if os.environ.get('AI_TEST_GARBAGE') == '1':         # self-test of the validator: diagonal streaks like the broken ncnn
@@ -196,9 +200,9 @@ def do_rife(job):
             mid = (((xx + yy) % 23).to(DT) / 23.0).expand(1, 3, h, w) * 0.6 + 0.2
         # garbage check: an in-between must look like the scene (structurally close to the 50/50 blend of its keys)
         ta, tb, tm = thumb(A), thumb(B), thumb(mid)
-        s_mid = ssim(tm, (ta + tb) / 2); s_keys = ssim(ta, tb)
+        s_mid = ssim(tm, ta * (1 - t) + tb * t); s_keys = ssim(ta, tb)
         lim = min(MIN_MID_SIM, s_keys * 0.85)               # hard cuts / very fast motion lower the bar, garbage never passes
-        if s_mid < lim or float(tm.mean()) < 0.35 * float(((ta + tb) / 2).mean()) - 0.01:
+        if s_mid < lim or float(tm.mean()) < 0.35 * float((ta * (1 - t) + tb * t).mean()) - 0.01:
             log('BAD in-between %s (sim %.3f < %.3f) -> reject' % (os.path.basename(out), s_mid, lim))
             for f in writes: f.result()
             return 3

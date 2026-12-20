@@ -194,28 +194,37 @@ if MW: MW.stage('render', lambda m: print(m, flush=True))
 print('FAST render v2', mode, sc.frame_start, sc.frame_end, flush=True)
 # FAST mode: RES_SCALE=0.5 renders at half size (Real-ESRGAN brings it back to full size in fast_post.py),
 # STEP=2 renders every other frame of every shot (+ each shot's last frame); RIFE fills the gaps, never across a cut.
-SCALE = float(os.environ.get('RES_SCALE', 1)); STEP = int(os.environ.get('STEP', 1))
+SCALE = float(os.environ.get('RES_SCALE', 1)); _st = os.environ.get('STEP', '1'); STEP = 2 if _st == 'auto' else int(_st)
 if SCALE < 1: r.resolution_percentage = max(10, int(round(100 * SCALE)))
 mk2 = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
 F0, F1 = sc.frame_start, sc.frame_end
 cuts = sorted({F0} | {m.frame for m in mk2 if F0 < m.frame <= F1})
 shots_ = [(a, (cuts[i + 1] - 1) if i + 1 < len(cuts) else F1) for i, a in enumerate(cuts)]
 import json as _j
-_j.dump(dict(shots=shots_, step=STEP, scale=SCALE, size=[r.resolution_x, r.resolution_y]),
+if _st == 'auto' and not os.environ.get('QC_FRAMES'):   # adaptive: calm shots every 3rd/4th frame, fast ones every frame
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import motion
+        steps_ = motion.shot_steps(sc, shots_)
+    except Exception as _e:
+        print('MOTION failed (%s) -> step 2 everywhere' % _e, flush=True); steps_ = [2] * len(shots_)
+    sc.frame_start, sc.frame_end = F0, F1
+else:
+    steps_ = [STEP] * len(shots_)
+_j.dump(dict(shots=shots_, steps=steps_, step=max(steps_ or [1]), scale=SCALE, size=[r.resolution_x, r.resolution_y]),
         open(os.path.join(out, 'shots_%d_%d.json' % (F0, F1)), 'w'))
 if os.environ.get('QC_FRAMES'):                          # quality-gate reference stills at full size, full settings
     for f in [int(x) for x in os.environ['QC_FRAMES'].split(',') if x]:
         sc.frame_start = sc.frame_end = f; sc.frame_step = 1; _t = time.time(); bpy.ops.render.render(animation=True)
         print('QC_FRAME_TIME %d %.3f' % (f, time.time() - _t), flush=True)
     sc.frame_start, sc.frame_end = F0, F1
-elif STEP <= 1:
+elif max(steps_ or [1]) <= 1:
     bpy.ops.render.render(animation=True)
 else:
-    for a, b in shots_:
-        k = (b - a) // STEP
-        sc.frame_start, sc.frame_end, sc.frame_step = a, a + k * STEP, STEP
+    for (a, b), st in zip(shots_, steps_):
+        k = (b - a) // st
+        sc.frame_start, sc.frame_end, sc.frame_step = a, a + k * st, st
         bpy.ops.render.render(animation=True)
-        if a + k * STEP != b:
+        if a + k * st != b:
             sc.frame_start = sc.frame_end = b; sc.frame_step = 1; bpy.ops.render.render(animation=True)
     sc.frame_start, sc.frame_end, sc.frame_step = F0, F1, 1
 print('=== RENDER DONE ===', flush=True)

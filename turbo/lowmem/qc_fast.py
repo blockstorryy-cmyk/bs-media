@@ -29,13 +29,24 @@ def passes(a, b):
 def main():
     blend, mode, fd = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3]); d = os.path.dirname(blend)
     C = json.load(open(os.path.join(d, 'cull_%s.json' % mode))); logf = os.path.join(d, 'render_%s.log' % mode)
-    shots = sorted({tuple(s) for j in glob.glob(os.path.join(fd, 'shots_*.json')) for s in json.load(open(j))['shots']})
+    stp = {}                                              # (a, b) -> step it was rendered with (1 = nothing to check)
+    for j in glob.glob(os.path.join(fd, 'shots_*.json')):
+        J = json.load(open(j)); steps = J.get('steps') or [max(1, int(J.get('step', 1)))] * len(J['shots'])
+        for s_, st in zip(J['shots'], steps): stp[tuple(s_)] = min(st, stp.get(tuple(s_), 99))
+    shots = sorted(stp)
+
+    def probe(x, y):
+        """the hardest AI frame of the shot: middle of the key gap nearest the shot centre"""
+        st = stp[(x, y)]
+        if st <= 1 or y - x < 2: return None
+        k0 = x + ((y - x) // 2 // st) * st; k1 = min(k0 + st, y)
+        return k0 + (k1 - k0) // 2 if k1 - k0 >= 2 else None
     rep = open(os.path.join(d, 'qc_fast_%s.txt' % mode), 'a'); bad_all = []
     drop = ('STEP', 'RES_SCALE') + (('TURBO_PRESET',) if os.environ.get('FAST_PRESET') else ())   # reference = same look, every frame
     base = {k: v for k, v in os.environ.items() if k not in drop}
     for gi, g in enumerate(C['groups']):
         a, b = g['frames']; gs = [(x, y) for x, y in shots if a <= x <= b]
-        test = {(x, y): (x + 1 + 2 * (((y - x) // 2) // 2)) for x, y in gs if y - x >= 2}      # an in-between frame mid-shot
+        test = {(x, y): probe(x, y) for x, y in gs if probe(x, y) is not None}
         if not test: continue
         qd = os.path.join(d, '_qc_%s_%d' % (mode, gi)); shutil.rmtree(qd, ignore_errors=True)
         rc, pk = RC.blender(['-b', blend, '--disable-autoexec', '-P', os.path.join(HERE, 'render_fast.py'), '--', mode],

@@ -95,22 +95,26 @@ def main():
     pre = 'p_' if glob.glob(os.path.join(fd, 'p_*.png')) and not glob.glob(os.path.join(fd, 'f_*.png')) else 'f_'
     def fp(f): return os.path.join(fd, '%s%04d.png' % (pre, f))
     def ok(f): return os.path.exists(fp(f)) and os.path.getsize(fp(f)) > 0
-    shots = []
-    for j in glob.glob(os.path.join(fd, 'shots_*.json')): shots += [tuple(s) for s in json.load(open(j))['shots']]
-    shots = sorted(set(shots))
+    shots = {}                                            # (a, b) -> step (smallest seen: a re-render with step 1 wins)
+    for j in glob.glob(os.path.join(fd, 'shots_*.json')):
+        J = json.load(open(j)); steps = J.get('steps') or [max(1, int(J.get('step', 1)))] * len(J['shots'])
+        for s_, st in zip(J['shots'], steps): shots[tuple(s_)] = min(st, shots.get(tuple(s_), 99))
     # ---- 1) in-betweens
     n_new = 0; t0 = time.time(); todo = []                # (key0, key1, frame) for every missing in-between
-    for a, b in shots:
+    for (a, b), st in sorted(shots.items()):
         if all(ok(f) for f in range(a, b + 1)): continue
-        k = (b - a) // 2; keys = [a + 2 * j for j in range(k + 1)]
+        keys = sorted(set(range(a, a + (b - a) // st * st + 1, st)) | {b})
         if not all(ok(f) for f in keys): raise SystemExit('shot %d-%d: rendered frames missing, render first' % (a, b))
-        todo += [(keys[j], keys[j + 1], keys[j] + 1) for j in range(len(keys) - 1) if not ok(keys[j] + 1)]
+        for k0, k1 in zip(keys, keys[1:]):
+            todo += [(k0, k1, f) for f in range(k0 + 1, k1) if not ok(f)]
     if todo:
         tmp = tempfile.mkdtemp(prefix='rife_', dir=os.path.dirname(fd)); outs = {}
         if BACKEND == 'torch':
-            pairs = [[fp(k0), fp(k1), os.path.join(tmp, 'm%04d.png' % f)] for k0, k1, f in todo]
+            pairs = [[fp(k0), fp(k1), os.path.join(tmp, 'm%04d.png' % f), (f - k0) / (k1 - k0)] for k0, k1, f in todo]
             good = torch_job('rife', {'pairs': pairs})
             outs = {f: p[2] for (k0, k1, f), p in zip(todo, pairs)}
+        elif BACKEND == 'ncnn' and any(k1 - k0 > 2 for k0, k1, f in todo):
+            good = False; log('ncnn backend only does halfway frames; step > 2 needs the CUDA backend')
         elif BACKEND == 'ncnn':
             good = rife_ncnn(todo, fp, tmp, outs)
         else:
