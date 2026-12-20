@@ -106,10 +106,25 @@ def render_cull(blend, out, preset, res=None):
     killed at MEM_LIMIT_GB instead of freezing the PC), then the frames become a near-lossless master.mp4"""
     env = dict(os.environ, TURBO_PRESET=preset, TURBO_HOME=os.path.dirname(HERE))
     if res: env['RES'] = res
-    t0 = time.time()
-    r = subprocess.run([sys.executable, os.path.join(HERE, 'lowmem', 'run_cull.py'), blend, 'turbo'], env=env, creationflags=NOWIN)
+    step = int(os.environ.get('STEP') or CFG.get('step', 2))     # 2 = every 2nd frame rendered, RIFE (CUDA) makes the rest
+    env['STEP'] = str(step); env.pop('RES_SCALE', None)              # keys always at full size: no quality loss
+    t0 = time.time(); LM = os.path.join(HERE, 'lowmem')
+    def cull(e):
+        r = subprocess.run([sys.executable, os.path.join(LM, 'run_cull.py'), blend, 'turbo'], env=e, creationflags=NOWIN)
+        if r.returncode != 0: raise SystemExit('render failed (see render_turbo.log / run_cull output next to the blend); rerun to resume')
+    cull(env)
     fr = os.path.join(os.path.dirname(blend), 'frames_turbo')
-    if r.returncode != 0: raise SystemExit('render failed (see render_turbo.log / run_cull output next to the blend); rerun to resume')
+    if step > 1:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location('fast_post', os.path.join(LM, 'fast_post.py')); FP = importlib.util.module_from_spec(sp); sp.loader.exec_module(FP)
+        w, h = FP.size(sorted(glob.glob(os.path.join(fr, 'f_*.png')))[0]); wh = '%dx%d' % (w, h)
+        post = lambda: subprocess.run([sys.executable, os.path.join(LM, 'fast_post.py'), fr, wh], env=env, creationflags=NOWIN).returncode
+        rc = post()
+        if rc == 2:                                                  # AI not installed / rejected -> render the in-betweens for real
+            log('in-betweens rendered normally (AI not usable)'); cull(dict(env, STEP='1')); rc = post()
+        if rc != 0: raise SystemExit('fast_post failed (%d)' % rc)
+        subprocess.run([sys.executable, os.path.join(LM, 'qc_fast.py'), blend, 'turbo', fr], env=env, creationflags=NOWIN)
+        log('quality gate report: %s' % os.path.join(os.path.dirname(blend), 'qc_fast_turbo.txt'))
     n = len(glob.glob(os.path.join(fr, 'f_*.png'))); log('cull render: %d frames in %.1f min' % (n, (time.time() - t0) / 60))
     os.makedirs(out, exist_ok=True)
     first = min(int(os.path.basename(p)[2:-4]) for p in glob.glob(os.path.join(fr, 'f_*.png')))

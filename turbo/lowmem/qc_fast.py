@@ -31,7 +31,8 @@ def main():
     C = json.load(open(os.path.join(d, 'cull_%s.json' % mode))); logf = os.path.join(d, 'render_%s.log' % mode)
     shots = sorted({tuple(s) for j in glob.glob(os.path.join(fd, 'shots_*.json')) for s in json.load(open(j))['shots']})
     rep = open(os.path.join(d, 'qc_fast_%s.txt' % mode), 'a'); bad_all = []
-    base = {k: v for k, v in os.environ.items() if k not in ('STEP', 'RES_SCALE', 'TURBO_PRESET')}   # reference = the normal look
+    drop = ('STEP', 'RES_SCALE') + (('TURBO_PRESET',) if os.environ.get('FAST_PRESET') else ())   # reference = same look, every frame
+    base = {k: v for k, v in os.environ.items() if k not in drop}
     for gi, g in enumerate(C['groups']):
         a, b = g['frames']; gs = [(x, y) for x, y in shots if a <= x <= b]
         test = {(x, y): (x + 1 + 2 * (((y - x) // 2) // 2)) for x, y in gs if y - x >= 2}      # an in-between frame mid-shot

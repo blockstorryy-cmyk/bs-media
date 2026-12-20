@@ -81,3 +81,16 @@ Jednorazowa instalacja: `lowmem\INSTALL_AI_CUDA.bat` (osobny Python 3.12 + torch
 Każda klatka AI jest sprawdzana (śmieci/smugi/czerń = odrzucenie). Odrzucone klatki pośrednie -> renderowane normalnie,
 odrzucony upscale -> Lanczos+CAS. Bez instalacji FAST dalej działa, tylko wolniej.
 Przełączniki: AI_UP=lanczos (bez AI upscale), AI_UP_MODEL=anime (szybszy, gładszy), AI_BACKEND=ncnn (stare Vulkan, na tym PC się wiesza).
+
+## Cały dzień w 2 godziny (4 x 2 min + długi film)
+
+Jeden render kwadratowy daje oba formaty (pion 9:16 i poziom 16:9 to kadry z tego samego obrazu), więc dzień = ok. 11 500 klatek.
+2 h = 7200 s, czyli ok. 0,6 s na klatkę łącznie. Z trybem STEP 2 (RIFE robi co drugą klatkę) scena może renderować
+maksymalnie ok. 0,75 s na klatkę. Dźwignie:
+1. STEP 2 + RIFE (domyślne w RENDER_DAY): ok. 1,7x (ujęcia z deszczem/szybkim ruchem renderują się normalnie).
+2. bench.py: najszybszy preset, który wygląda tak samo (SSIM >= 0,97): zwykle 1,3-2x.
+3. Lekkie sceny: najważniejsze. Limit dla tego PC: <= 1,5 mln poligonów w kadrze, <= 120 materiałów, <= 150 tekstur.
+   Scena typu Babysitter (17,8 mln poligonów, 3 s/klatkę) nie zmieści się w 2 h żadnym ustawieniem bez utraty jakości.
+4. Odcinanie niewidocznych obiektów (cull) i dieta tekstur: już działa, chroni RAM.
+Przed dniem renderu: przeciągnij folder serii na BUDGET.bat. Pokaże czas każdego odcinka i czy dzień mieści się w 2 h,
+a z --auto sam dobierze szybsze presety, które wyglądają tak samo (zapis w day.json).

@@ -66,8 +66,8 @@ def main():
         need_v = not have(fv); need_h = not ('--no-long' in a) and not have(seg) and not have(os.path.join(OUT, D['long_name']))
         if not (need_v or need_h): log(k, 'done already'); continue
         t = time.time()
-        rv = RT.render(e['blend'], os.path.join(os.path.dirname(e['blend']), 'turbo_render'), quality='--quality' in a, res=e.get('res'))
-        rh = RT.render(e['blend_h'], os.path.join(os.path.dirname(e['blend_h']), 'turbo_render_h'), quality='--quality' in a, res=e.get('res_h')) if (need_h and e.get('blend_h')) else rv
+        rv = RT.render(e['blend'], os.path.join(os.path.dirname(e['blend']), 'turbo_render'), quality='--quality' in a, res=e.get('res'), preset=e.get('preset'))
+        rh = RT.render(e['blend_h'], os.path.join(os.path.dirname(e['blend_h']), 'turbo_render_h'), quality='--quality' in a, res=e.get('res_h'), preset=e.get('preset')) if (need_h and e.get('blend_h')) else rv
         log(k, 'rendered in %.1f min' % ((time.time() - t) / 60))
         au = e['audio'] if have(e['audio']) else None
         if need_v:
